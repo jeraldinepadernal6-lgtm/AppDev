@@ -5,7 +5,7 @@ import {
   type Order,
   type Product,
 } from '~/data/mockData'
-import type { OfficerTab } from '~/types'
+import type { ItemFeedback, OfficerTab } from '~/types'
 import type { AuthUser, RegisterPayload, UserRole } from '~/types/auth'
 
 const USE_MOCK = true
@@ -45,6 +45,16 @@ export const useStore = () => {
 
   const role = computed<UserRole | 'guest'>(() => user.value?.role ?? 'guest')
   const isAuthenticated = computed(() => Boolean(user.value || token.value))
+
+  /** Reviews, one per claimed order. */
+  const feedbackByOrder = useState<Record<string, ItemFeedback>>('unimerch-item-feedback', () => ({}))
+  const reviewsOf = (productId: string) =>
+    Object.values(feedbackByOrder.value).filter((f) => f.productId === productId).reverse()
+  const ratingOf = (productId: string) => {
+    const list = reviewsOf(productId)
+    const total = list.reduce((sum, f) => sum + f.rating, 0)
+    return { count: list.length, average: list.length ? (total / list.length).toFixed(1) : '0' }
+  }
 
   const toast = (message: string) => {
     toastMessage.value = message
@@ -156,6 +166,9 @@ export const useStore = () => {
     studentOrders,
     entity,
     officerTab,
+    feedbackByOrder,
+    reviewsOf,
+    ratingOf,
     search,
     toastMessage,
     toast,

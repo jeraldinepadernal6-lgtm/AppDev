@@ -7,6 +7,8 @@ import type { Product } from '~/data/mockData'
 const props = defineProps<{ product: Product }>()
 
 const stock = computed(() => totalStock(props.product))
+const { ratingOf } = useStore()
+const rating = computed(() => ratingOf(props.product.id))
 const open = () => navigateTo(`/products/${props.product.id}`)
 </script>
 
@@ -22,6 +24,7 @@ const open = () => navigateTo(`/products/${props.product.id}`)
     <div class="card-body">
       <h3>{{ product.name }}</h3>
       <strong class="price">{{ peso(product.price) }}</strong>
+      <p v-if="rating.count" class="card-rating">★ {{ rating.average }} ({{ rating.count }})</p>
 
       <p :class="['stock-line', { empty: stock === 0 }]">
         <span class="stock-dot" />
@@ -43,6 +46,7 @@ const open = () => navigateTo(`/products/${props.product.id}`)
 </template>
 
 <style scoped>
+.card-rating { margin: 0; color: #b7791f; font-size: 13px; font-weight: 700; }
 .product-card {
   display: flex;
   flex-direction: column;

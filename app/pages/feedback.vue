@@ -6,18 +6,7 @@ import type { Order } from '~/data/mockData'
 definePageMeta({ middleware: 'student' })
 
 const route = useRoute()
-const { studentOrders, products, toast } = useStore()
-
-type ItemFeedback = {
-  orderId: string
-  productId: string
-  rating: number
-  aspect: string
-  comment: string
-  submittedAt: string
-}
-
-const feedbackByOrder = useState<Record<string, ItemFeedback>>('unimerch-item-feedback', () => ({}))
+const { studentOrders, products, toast, user, feedbackByOrder } = useStore()
 
 // Only show items that have been received / claimed (and not refunded)
 const receivedOrders = computed(() =>
@@ -70,6 +59,7 @@ const submitItemFeedback = (order: Order) => {
     [order.id]: {
       orderId: order.id,
       productId: order.productId,
+      studentName: user.value?.fullName ?? order.student,
       rating: rating.value,
       aspect: aspect.value,
       comment: comment.value.trim(),

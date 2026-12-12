@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Clock, Edit3, Eye, LayoutGrid, Package, ShieldCheck, ShoppingBag, Tag } from '@lucide/vue'
+import { CircleAlert, Clock, Edit3, Eye, LayoutGrid, MessageSquare, Package, ShieldCheck, ShoppingBag, Tag } from '@lucide/vue'
 import { entityFor, peso, totalStock } from '~/data/mockData'
 import type { Order, OrderStatus, Product } from '~/data/mockData'
 import type { OfficerTab } from '~/types'
@@ -8,7 +8,7 @@ definePageMeta({ layout: 'officer', middleware: 'auth' })
 
 const { entity, products, orders, officerTab: tab, toast } = useStore()
 
-const tabs: OfficerTab[] = ['orders', 'inventory', 'products']
+const tabs: OfficerTab[] = ['orders', 'inventory', 'products', 'feedback']
 const orderStatuses: OrderStatus[] = ['Pending Verification', 'Ready for Pickup', 'Claimed']
 
 const entityInfo = computed(() => entityFor(entity.value))
@@ -124,7 +124,8 @@ const tabLabel = (item: string) => item.charAt(0).toUpperCase() + item.slice(1)
         <button v-for="item in tabs" :key="item" :class="{ active: tab === item }" @click="tab = item">
           <ShoppingBag v-if="item === 'orders'" />
           <LayoutGrid v-else-if="item === 'inventory'" />
-          <Tag v-else />
+          <Tag v-else-if="item === 'products'" />
+          <MessageSquare v-else />
           {{ tabLabel(item) }}
         </button>
       </div>
@@ -203,6 +204,8 @@ const tabLabel = (item: string) => item.charAt(0).toUpperCase() + item.slice(1)
       </section>
 
       <OfficerInventoryPanel v-if="tab === 'inventory'" :products="entityProducts" />
+
+      <OfficerFeedbackPanel v-if="tab === 'feedback'" :products="entityProducts" />
 
       <section v-if="tab === 'products'" class="dash-panel">
         <div class="panel-heading">

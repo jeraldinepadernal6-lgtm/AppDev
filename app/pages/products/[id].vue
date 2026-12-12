@@ -213,6 +213,7 @@ const preorder = () => {
         <p class="order-note">One item per pre-order. You can place another pre-order after this one.</p>
       </section>
     </div>
+    <CommonReviews :product-id="product.id" />
   </main>
 </template>
 

@@ -92,7 +92,7 @@ export type Order = {
 /* ENTITIES & AUTH DEMO DATA                                          */
 /* ------------------------------------------------------------------ */
 
-export const entities: Entity[] = [
+const entityList: Entity[] = [
   { code: 'CCIS', name: 'College of Computing and Information Sciences' },
   { code: 'CEGS', name: 'College of Engineering and Geo-Sciences' },
   { code: 'CHASS', name: 'College of Humanities and Social Sciences' },
@@ -101,9 +101,15 @@ export const entities: Entity[] = [
   { code: 'COFES', name: 'College of Forestry and Environmental Sciences' },
   { code: 'USG', name: 'University Student Government' },
   { code: 'LCO', name: 'Local Campus Organizations' },
-  { code: 'COFES', name: 'College of Forestry and Environmental Sciences' },
   { code: 'CED', name: 'College of Education' },
 ]
+
+/** Fills in pickup details for organizations that do not list their own. */
+export const entities: Entity[] = entityList.map((entity) => ({
+  office: `${entity.code} Office`,
+  hours: 'Pickup hours to be announced',
+  ...entity,
+}))
 
 export const collegeOptions = [
   'CCIS — College of Computing and Information Sciences',

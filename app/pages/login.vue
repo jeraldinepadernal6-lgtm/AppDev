@@ -18,6 +18,7 @@ definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
 const { login } = useAuth()
+const { useMock, login: apiLogin } = useStore()
 const store = typeof useStore === 'function' ? useStore() : null
 
 // ?redirect=/products/USG-1 means "send me back here after login" and also shows the notice
@@ -44,7 +45,7 @@ const cancel = () => navigateTo(redirect.value || '/')
 
 const demo = () => {
   id.value = demoUsers[mode.value].id
-  password.value = demoUsers[mode.value].password
+  password.value = demoUsers[mode.value].password + (useMock ? '' : '!')
   entity.value = mode.value === 'officer' ? (demoUsers.officer.entity || 'CCIS') : ''
   error.value = ''
 }
@@ -58,13 +59,17 @@ const submit = async () => {
   }
 
   const demoAccount = demoUsers[mode.value]
-  if (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password) {
+  if (useMock && (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password)) {
     error.value = 'Incorrect ID or password.'
     return
   }
 
   try {
     submitting.value = true
+    if (!useMock) {
+      await apiLogin(mode.value, entity.value, id.value.trim(), password.value)
+      return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
+    }
     await login(mode.value, entity.value, id.value.trim(), password.value)
 
     // Sync with existing store if your store exposes a login method
@@ -73,8 +78,8 @@ const submit = async () => {
     }
 
     return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
-  } catch {
-    error.value = 'Unable to sign in. Please try again.'
+  } catch (e) {
+    error.value = apiError(e, 'Unable to sign in. Please try again.')
   } finally {
     submitting.value = false
   }

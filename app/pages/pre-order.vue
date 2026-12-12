@@ -7,7 +7,7 @@ import { entityFor, peso } from '~/data/mockData'
 definePageMeta({ middleware: 'student' })
 
 const route = useRoute()
-const { products, submitOrder } = useStore()
+const { products, submitOrder, useMock, toast } = useStore()
 
 // the product page sends ?product=ID&color=...&size=...
 const product = products.value.find((item) => item.id === route.query.product)
@@ -42,6 +42,7 @@ const nextPayment = () => {
 
 const back = () => navigateTo(`/products/${product.id}`)
 const submit = () => {
+  if (!useMock) return toast('Ordering is not connected to the backend yet.')
   submitOrder(product.id, color, size, { method: method.value, reference: reference.value, receipt: receipt.value })
   return navigateTo({ path: '/my-orders', query: { submitted: '1' } })
 }

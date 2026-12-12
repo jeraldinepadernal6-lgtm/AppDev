@@ -19,7 +19,8 @@ import { collegeOptions } from '~/data/mockData'
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
-const { register } = useStore()
+const { register, useMock } = useStore()
+const sentMessage = ref('')
 
 const redirect = computed(() => {
   const value = route.query.redirect
@@ -63,7 +64,7 @@ const submit = async () => {
     !email.value.trim() ||
     !college.value ||
     !programYear.value.trim() ||
-    !contactNumber.value.trim() ||
+    (useMock && !contactNumber.value.trim()) ||
     !password.value ||
     !confirmPassword.value
   ) {
@@ -93,7 +94,7 @@ const submit = async () => {
 
   try {
     loading.value = true
-    await register({
+    const message = await register({
       fullName: fullName.value.trim(),
       studentId: studentId.value.trim(),
       email: email.value.trim().toLowerCase(),
@@ -102,9 +103,13 @@ const submit = async () => {
       contactNumber: contactNumber.value.trim(),
       password: password.value,
     })
+    if (message) {
+      sentMessage.value = `${message} Check your email to verify your account before logging in.`
+      return
+    }
     return navigateTo(redirect.value)
-  } catch {
-    error.value = 'Unable to create account. Please try again.'
+  } catch (e) {
+    error.value = apiError(e, 'Unable to create account. Please try again.')
   } finally {
     loading.value = false
   }
@@ -147,6 +152,7 @@ const submit = async () => {
       <section class="auth-form-col">
         <div class="form-heading">
           <h2>Student Sign Up</h2>
+<p v-if="sentMessage" role="status" class="sent-message">{{ sentMessage }} <NuxtLink to="/login">Go to log in</NuxtLink></p>
           <button type="button" class="helper-btn" @click="fillSample">Fill sample</button>
         </div>
 
@@ -281,6 +287,7 @@ const submit = async () => {
 </template>
 
 <style scoped>
+.sent-message { padding: 14px; border-radius: 10px; background: #ecfdf5; color: #065f46; }
 .auth-page {
   min-height: 100vh;
   display: grid;

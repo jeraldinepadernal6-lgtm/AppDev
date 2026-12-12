@@ -59,6 +59,8 @@ export type Product = {
   description: string
   specs: { material: string; fit: string; print: string; care: string }
   stock: Record<string, number>
+  /** backend variant id for each "color|size" */
+  variantIds?: Record<string, number>
   category: string
   images?: string[]
   imageByColor?: Record<string, string>

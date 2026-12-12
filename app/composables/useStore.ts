@@ -8,7 +8,6 @@ import {
 import type { ItemFeedback, OfficerTab } from '~/types'
 import type { AuthUser, RegisterPayload, UserRole } from '~/types/auth'
 
-const USE_MOCK = true
 const DEMO_STUDENT_ID = '2023-00123'
 
 /** Sample orders for one organization, plus every order that students placed. */
@@ -23,17 +22,20 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useStore = () => {
   const config = useRuntimeConfig()
-  const apiBase = (config.public.apiBase as string) || 'http://localhost:8000/api'
+  const useMock = Boolean(config.public.useMock)
+  const api = useApi()
 
   const user = useState<AuthUser | null>('auth-user', () => null)
   const token = useCookie<string | null>('unimerch_token', { default: () => null })
 
-  const products = useState<Product[]>('unimerch-products', () => initialProducts.map((p) => ({ ...p })))
+  const products = useState<Product[]>('unimerch-products', () =>
+    useMock ? initialProducts.map((p) => ({ ...p })) : [],
+  )
   const entity = computed(() => user.value?.entity ?? 'CCIS')
   const seededEntity = useState<string>('unimerch-seeded-entity', () => entity.value)
   // one list for both sides, so officer approvals show up for the student
   const orders = useState<Order[]>('unimerch-orders', () =>
-    withSeeds(demoStudentOrders.map((o) => ({ ...o })), entity.value),
+    useMock ? withSeeds(demoStudentOrders.map((o) => ({ ...o })), entity.value) : [],
   )
   const studentOrders = computed(() => {
     const studentId = user.value?.role === 'student' ? user.value.id : DEMO_STUDENT_ID
@@ -64,7 +66,7 @@ export const useStore = () => {
 
   const openOfficerWorkspace = (nextEntity: string) => {
     officerTab.value = 'orders'
-    if (seededEntity.value === nextEntity) return
+    if (!useMock || seededEntity.value === nextEntity) return
     seededEntity.value = nextEntity
     orders.value = withSeeds(orders.value, nextEntity)
   }
@@ -76,7 +78,7 @@ export const useStore = () => {
     password = '',
     fullName = '',
   ): Promise<AuthUser> => {
-    if (USE_MOCK) {
+    if (useMock) {
       token.value = 'mock-jwt-token'
       user.value = {
         id: id || (nextRole === 'officer' ? 'OFC-0001' : '2023-00123'),
@@ -91,17 +93,25 @@ export const useStore = () => {
       return user.value
     }
 
-    const res = await $fetch<{ token: string; user: AuthUser }>(`${apiBase}/auth/login`, {
+    const officer = nextRole === 'officer'
+    const res = await api<{ access_token: string; user: ApiUser }>('/auth/login', {
       method: 'POST',
-      body: { role: nextRole, entity, id, password },
+      body: {
+        login_type: officer ? 'OFFICER' : 'STUDENT',
+        login_id: id,
+        password,
+        ...(officer ? { entity } : {}),
+      },
     })
-    token.value = res.token
-    user.value = res.user
-    return res.user
+    token.value = res.access_token
+    user.value = toAuthUser(res.user)
+    officerTab.value = 'orders'
+    return user.value
   }
 
-  const register = async (payload: RegisterPayload): Promise<AuthUser> => {
-    if (USE_MOCK) {
+  /** Returns the backend's "check your email" message, or '' when already logged in (sample mode). */
+  const register = async (payload: RegisterPayload): Promise<string> => {
+    if (useMock) {
       token.value = 'mock-jwt-token'
       user.value = {
         id: payload.studentId,
@@ -112,17 +122,39 @@ export const useStore = () => {
         programYear: payload.programYear,
         contactNumber: payload.contactNumber,
       }
-      return user.value
+      return ''
     }
 
-    const res = await $fetch<{ token: string; user: AuthUser }>(`${apiBase}/auth/register`, {
+    const res = await api<{ message: string }>('/auth/register', {
       method: 'POST',
-      body: payload,
+      body: {
+        student_id: payload.studentId,
+        full_name: payload.fullName,
+        email: payload.email,
+        password: payload.password,
+        college_code: payload.college.split(' — ')[0],
+        program_year: payload.programYear,
+      },
     })
-    token.value = res.token
-    user.value = res.user
-    return res.user
+    return res.message
   }
+
+  /** Loads the catalog and pickup details from the backend. */
+  const loadCatalog = async () => {
+    const colleges = await api<{ code: string; pickup_office: string | null; pickup_hours: string | null }[]>('/colleges')
+    const items: ApiProduct[] = []
+    for (let page = 1; ; page++) {
+      const res = await api<{ items: ApiProduct[]; total: number }>('/products', { query: { page, limit: 20 } })
+      items.push(...res.items)
+      if (!res.items.length || items.length >= res.total) break
+    }
+    products.value = items.map((p) => toProduct(p, config.public.apiBase))
+    pickup.value = colleges
+  }
+  const pickup = useState<{ code: string; pickup_office: string | null; pickup_hours: string | null }[]>(
+    'unimerch-pickup',
+    () => [],
+  )
 
   const logout = async (message = 'You have been logged out.') => {
     token.value = null
@@ -132,6 +164,7 @@ export const useStore = () => {
   }
 
   const submitOrder = (productId: string, color: string, size: string, data: Partial<Order>) => {
+    if (!useMock) return '' // the real order upload is the next step
     const product = products.value.find((p) => p.id === productId)
     if (!product) return ''
     const now = new Date()
@@ -169,6 +202,9 @@ export const useStore = () => {
     feedbackByOrder,
     reviewsOf,
     ratingOf,
+    useMock,
+    loadCatalog,
+    pickup,
     search,
     toastMessage,
     toast,

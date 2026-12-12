@@ -10,8 +10,14 @@ const emit = defineEmits<{ close: []; save: [product: Product] }>()
 const draft = reactive<Product>({ ...props.product, specs: { ...props.product.specs } })
 const error = ref('')
 
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
 const submit = () => {
-  if (!draft.name.trim() || !draft.description.trim() || draft.price <= 0) {
+  if (!draft.name.trim() || !draft.description.trim() || !Number.isFinite(draft.price) || draft.price <= 0) {
     error.value = 'Name, description, and a valid price are required.'
     return
   }
@@ -21,18 +27,18 @@ const submit = () => {
 
 <template>
   <div class="drawer-backdrop" @mousedown="emit('close')">
-    <aside class="edit-drawer" @mousedown.stop>
+    <aside class="edit-drawer" role="dialog" aria-modal="true" aria-label="Edit product" @mousedown.stop>
       <div class="drawer-heading">
         <div>
           <span class="eyebrow">CATALOG EDITOR</span>
           <h2>Edit product</h2>
         </div>
-        <button @click="emit('close')"><X /></button>
+        <button type="button" aria-label="Close" @click="emit('close')"><X /></button>
       </div>
       <div v-if="error" class="error-banner"><CircleAlert :size="16" />{{ error }}</div>
       <div class="drawer-art">
         <CommonProductArt :product="draft" />
-        <button><ImageIcon :size="16" /> Replace image</button>
+        <button type="button" disabled title="Image upload isn’t available in the prototype"><ImageIcon :size="16" /> Replace image</button>
       </div>
       <div class="drawer-form">
         <label>Item name<input v-model="draft.name" /></label>

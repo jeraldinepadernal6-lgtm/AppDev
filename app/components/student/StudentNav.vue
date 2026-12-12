@@ -8,7 +8,8 @@ import { matchesType, productTypes } from '~/data/productTypes'
 import { matchesEvent, matchesYear, merchEvents, merchYears } from '~/data/merchFilters'
 
 const route = useRoute()
-const { role, search, logout, studentOrders, products } = useStore()
+const store = useStore()
+const { role, search, logout, studentOrders, products, user: authUser } = store
 
 const root = ref<HTMLElement | null>(null)
 const menu = ref(false) // mobile panel
@@ -31,8 +32,22 @@ const cartCount = computed(() =>
   role.value === 'student' ? studentOrders.value.filter((order) => order.status !== 'Claimed').length : 0,
 )
 
-const user = computed(() => (role.value === 'officer' ? demoUsers.officer : demoUsers.student))
-const firstName = computed(() => user.value.name.split(' ')[0] ?? '')
+const activeUser = computed(() => {
+  if (authUser?.value) return authUser.value
+  if (role.value === 'officer') return demoUsers.officer
+  if (role.value === 'student') return demoUsers.student
+  return null
+})
+
+const displayName = computed(
+  () => activeUser.value?.fullName ?? 'Account',
+)
+
+const firstName = computed(() => {
+  if (role.value === 'officer') return 'Officer'
+  const raw = activeUser.value?.fullName ?? ''
+  return raw.trim().split(/\s+/)[0] ?? ''
+})
 
 const closeAll = () => {
   menu.value = false
@@ -273,21 +288,21 @@ watch(() => route.path, () => {
           <input v-model="search" placeholder="Search for merchandise..." @input="onSearch" />
         </label>
 
-        <button v-if="role === 'guest'" class="login-btn" @click="go('/login')">
+        <button v-if="!role || role === 'guest'" class="login-btn" @click="go('/login')">
           <LogIn :size="20" /><span class="label">Log In</span>
         </button>
         <div v-else class="dropdown">
           <button
             class="account"
-            :aria-label="'Account menu for ' + user.name"
+            :aria-label="'Account menu for ' + displayName"
             aria-haspopup="menu"
             :aria-expanded="accountOpen"
             @click.stop="toggleAccount"
           >
-            <User :size="20" /><span class="name">{{ firstName }}</span><ChevronDown class="chevron" :size="14" />
+            <User :size="20" /><span class="name">{{ firstName || displayName }}</span><ChevronDown class="chevron" :size="14" />
           </button>
           <div v-if="accountOpen" class="menu right">
-            <p class="who">Signed in as {{ user.name }}</p>
+            <p class="who">Signed in as {{ displayName }}</p>
             <template v-if="role === 'student'">
               <button @click="go('/profile')"><User :size="17" />Profile</button>
             </template>

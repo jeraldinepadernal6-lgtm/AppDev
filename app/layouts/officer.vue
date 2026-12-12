@@ -34,4 +34,4 @@ provide('requestOfficerLogout', requestOfficerLogout)
       @confirm="confirmOfficerLogout"
     />
   </div>
-</template>
+</template> 

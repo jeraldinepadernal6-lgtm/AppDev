@@ -29,6 +29,38 @@ const selectedStock = computed(() =>
   color.value && size.value ? product.value.stock[`${color.value}|${size.value}`] || 0 : null,
 )
 
+const knownColorTokens = [
+  'black',
+  'white',
+  'green',
+  'gold',
+  'yellow',
+  'navy',
+  'blue',
+  'red',
+  'maroon',
+  'beige',
+  'tan',
+  'khaki',
+  'brown',
+  'grey',
+  'gray',
+  'pink',
+  'purple',
+  'orange',
+  'cream',
+]
+
+const optionLabel = computed(() => {
+  const options = product.value.colors ?? []
+  if (!options.length) return 'Design / Variant'
+  const allColors = options.every((opt) => {
+    const normalized = opt.trim().toLowerCase()
+    return normalized === 'standard' || knownColorTokens.some((token) => normalized.includes(token))
+  })
+  return allColors ? 'Color' : 'Design / Variant'
+})
+
 const hasColorSwatch = (option: string) => option !== 'Standard' && Boolean(swatchColors[option])
 
 // Show all images in product.images; fall back to color swatches only if no images exist
@@ -117,7 +149,7 @@ const preorder = () => {
         <div class="divider" />
 
         <fieldset v-if="product.colors.length > 1">
-          <legend>Color <small>{{ color }}</small></legend>
+          <legend>{{ optionLabel }} <small>{{ color || `Choose a ${optionLabel.toLowerCase()}` }}</small></legend>
           <div class="swatches">
             <button v-for="item in product.colors" :key="item" :class="{ selected: color === item }" @click="pickColor(item)">
               <span
@@ -217,8 +249,8 @@ const preorder = () => {
 }
 
 .swatches button span.radio-dot.checked {
-  background: #000000;
-  border-color: #171717;
+  background: #066839;
+  border-color: #066839;
   box-shadow: inset 0 0 0 2px #ffffff;
 }
 </style>

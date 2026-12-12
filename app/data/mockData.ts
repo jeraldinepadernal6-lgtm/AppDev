@@ -1,6 +1,15 @@
 // data/mockData.ts
+import type { UserRole } from '~/types/auth'
 
 export const heroImage = "/assets/csu-campus.jpg"
+
+export interface DemoCredential {
+  id: string
+  password: string
+  fullName: string
+  email: string
+  entity?: string
+}
 
 export const swatchColors: Record<string, string> = {
   Standard: "#14532d",
@@ -30,8 +39,8 @@ export const swatchColors: Record<string, string> = {
 export type Entity = {
   code: string
   name: string
-  office: string
-  hours: string
+  office?: string
+  hours?: string
 }
 
 export type MerchYear = 2025 | 2026
@@ -79,22 +88,49 @@ export type Order = {
   receipt?: string
 }
 
+/* ------------------------------------------------------------------ */
+/* ENTITIES & AUTH DEMO DATA                                          */
+/* ------------------------------------------------------------------ */
+
 export const entities: Entity[] = [
-  { code: "USG", name: "University Student Government", office: "USG Office, Student Center", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "LCO", name: "League of Campus Organizations", office: "LCO Hub, Student Center", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CCIS", name: "College of Computing and Information Sciences", office: "CCIS Council Office, Room 105", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CED", name: "College of Education", office: "CED Student Council Office, Room 204", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CAA", name: "College of Agriculture and Agri-Industries", office: "CAA Council Office, Agri Building", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CMNS", name: "College of Mathematics and Natural Sciences", office: "CMNS Council Office, Science Building", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "COFES", name: "College of Forestry and Environmental Science", office: "COFES Council Office, Forestry Building", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CEGS", name: "College of Engineering and Geo-Sciences", office: "CEGS Council Office, Engineering Complex", hours: "Mon–Fri · 1:00–4:00 PM" },
-  { code: "CHASS", name: "College of Humanities and Social Sciences", office: "CHASS Council Office, Academic Building", hours: "Mon–Fri · 1:00–4:00 PM" },
+  { code: 'CCIS', name: 'College of Computing and Information Sciences' },
+  { code: 'CEGS', name: 'College of Engineering and Geo-Sciences' },
+  { code: 'CHASS', name: 'College of Humanities and Social Sciences' },
+  { code: 'CMNS', name: 'College of Mathematics and Natural Sciences' },
+  { code: 'CAA', name: 'College of Agriculture and Agri-Industries' },
+  { code: 'COFES', name: 'College of Forestry and Environmental Sciences' },
+  { code: 'USG', name: 'University Student Government' },
+  { code: 'LCO', name: 'Local Campus Organizations' },
+  { code: 'COFES', name: 'College of Forestry and Environmental Sciences' },
+  { code: 'CED', name: 'College of Education' },
 ]
 
-export const demoUsers = {
-  student: { id: "2023-00123", name: "Alex Garcia", password: "student123" },
-  officer: { id: "OFC-0001", name: "Council Officer", password: "officer123" },
+export const collegeOptions = [
+  'CCIS — College of Computing and Information Sciences',
+  'CEGS — College of Engineering and Geo-Sciences',
+  'CHASS — College of Humanities and Social Sciences',
+  'CMNS — College of Mathematics and Natural Sciences',
+  'CAA — College of Agriculture and Agri-Industries',
+  'COFES — College of Forestry and Environmental Sciences',
+  'CED — College of Education',
+]
+
+export const demoUsers: Record<UserRole, DemoCredential> = {
+  student: {
+    id: '2023-00123',
+    password: 'Password123',
+    fullName: 'Juan Dela Cruz',
+    email: 'juan.delacruz@carsu.edu.ph',
+  },
+  officer: {
+    id: 'OFC-0001',
+    password: 'Password123',
+    fullName: 'Maria Santos',
+    email: 'maria.santos@carsu.edu.ph',
+    entity: 'CCIS',
+  },
 }
+
 /* ------------------------------------------------------------------ */
 /* REAL MERCHANDISE (USG, LCO, CCIS, CAA, CMNS, COFES, CEGS, CHASS, CED) */
 /* ------------------------------------------------------------------ */
@@ -918,54 +954,57 @@ function resolveImageByColor(
   return Object.keys(merged).length ? merged : undefined
 }
 
-export const initialProducts: Product[] = entities.flatMap((entity, entityIndex) => {
-  const real = merch[entity.code]
-  if (real) {
-    return real.items.map((item, itemIndex): Product => {
-      const id = `${entity.code}-${itemIndex + 1}`
-      const images = merchImages[id]
-      const event: MerchEvent = item.event ?? real.event ?? (entity.code === "LCO" ? "Dagyaw" : "Sangka")
+export const buildInitialProducts = (): Product[] =>
+  entities.flatMap((entity, entityIndex) => {
+    const real = merch[entity.code]
+    if (real) {
+      return real.items.map((item, itemIndex): Product => {
+        const id = `${entity.code}-${itemIndex + 1}`
+        const images = merchImages[id]
+        const event: MerchEvent = item.event ?? real.event ?? (entity.code === 'LCO' ? 'Dagyaw' : 'Sangka')
+        return {
+          id,
+          entity: entity.code,
+          event,
+          year: item.year ?? 2025,
+          name: item.name,
+          price: item.price,
+          type: item.type,
+          colors: item.colors,
+          sizes: item.sizes,
+          description: `Official ${entity.code} merchandise for ${event}${item.limited ? ". Limited supply." : "."}`,
+          specs: makeSpecs(item.name, item.type),
+          stock: item.stock ?? makeStock(item.colors, item.sizes, itemIndex, entityIndex, item.limited),
+          category: item.category,
+          images,
+          imageByColor: resolveImageByColor(item.colors, images, item.imageByColor),
+        }
+      })
+    }
+
+    return (legacyCatalog[entity.code] ?? []).map(([name, price, type], itemIndex): Product => {
+      const colors = colorSets[(entityIndex + itemIndex) % colorSets.length]
+      const sizes = type === "ONE" ? ["ONE"] : ["S", "M", "L", "XL", "XXL"]
+      const event: MerchEvent = entity.code === "LCO" ? "Dagyaw" : "Sangka"
       return {
-        id,
+        id: `${entity.code}-${itemIndex + 1}`,
         entity: entity.code,
         event,
-        year: item.year ?? 2025,
-        name: item.name,
-        price: item.price,
-        type: item.type,
-        colors: item.colors,
-        sizes: item.sizes,
-        description: `Official ${entity.code} merchandise for ${event}${item.limited ? ". Limited supply." : "."}`,
-        specs: makeSpecs(item.name, item.type),
-        stock: item.stock ?? makeStock(item.colors, item.sizes, itemIndex, entityIndex, item.limited),
-        category: item.category,
-        images,
-        imageByColor: resolveImageByColor(item.colors, images, item.imageByColor),
+        year: 2025,
+        name,
+        price,
+        type,
+        colors,
+        sizes,
+        description: `Official ${entity.code} merchandise made for everyday campus life, events, and organization activities.`,
+        specs: makeSpecs(name, type),
+        stock: makeStock(colors, sizes, itemIndex, entityIndex),
+        category: categoryFor(name, type),
       }
     })
-  }
-
-  return (legacyCatalog[entity.code] ?? []).map(([name, price, type], itemIndex): Product => {
-    const colors = colorSets[(entityIndex + itemIndex) % colorSets.length]
-    const sizes = type === "ONE" ? ["ONE"] : ["S", "M", "L", "XL", "XXL"]
-    const event: MerchEvent = entity.code === "LCO" ? "Dagyaw" : "Sangka"
-    return {
-      id: `${entity.code}-${itemIndex + 1}`,
-      entity: entity.code,
-      event,
-      year: 2025,
-      name,
-      price,
-      type,
-      colors,
-      sizes,
-      description: `Official ${entity.code} merchandise made for everyday campus life, events, and organization activities.`,
-      specs: makeSpecs(name, type),
-      stock: makeStock(colors, sizes, itemIndex, entityIndex),
-      category: categoryFor(name, type),
-    }
   })
-})
+
+export const initialProducts: Product[] = buildInitialProducts()
 
 export const totalStock = (product: Product) => Object.values(product.stock).reduce((sum, value) => sum + value, 0)
 export const entityFor = (code: string) => entities.find((entity) => entity.code === code)!
@@ -999,4 +1038,4 @@ export const demoStudentOrders: Order[] = [
   { ...seedOrders("CCIS")[0], id: "CSU-4D8A1E", student: "Alex Garcia", studentId: "2023-00123" },
   { ...seedOrders("USG")[5], id: "CSU-7F3A9B", student: "Alex Garcia", studentId: "2023-00123", status: "Ready for Pickup", claimCode: "CSU-7F3A9B" },
   { ...seedOrders("CED")[8], id: "CSU-1C6E9D", student: "Alex Garcia", studentId: "2023-00123", status: "Claimed", claimCode: "CSU-1C6E9D" },
-]   
+]

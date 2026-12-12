@@ -6,10 +6,16 @@ import type { Order, Product } from '~/data/mockData'
 /** Receipt verification modal. Emits `close` and `approve`. */
 defineProps<{ order: Order; product: Product }>()
 const emit = defineEmits<{ close: []; approve: [] }>()
+
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div class="modal-backdrop" @mousedown="emit('close')">
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Payment verification" @mousedown="emit('close')">
     <div class="receipt-modal" @mousedown.stop>
       <button class="modal-close" @click="emit('close')"><X /></button>
       <div>
@@ -18,7 +24,8 @@ const emit = defineEmits<{ close: []; approve: [] }>()
         <p>Check the uploaded receipt against the student's typed information.</p>
       </div>
       <div class="receipt-compare">
-        <div class="receipt-placeholder">
+        <img v-if="order.receipt" :src="order.receipt" alt="Receipt uploaded by the student" class="receipt-img" />
+        <div v-else class="receipt-placeholder">
           <FileImage />
           <b>Receipt screenshot</b>
           <span>{{ order.method }} payment to {{ product.entity }}</span>
@@ -37,3 +44,14 @@ const emit = defineEmits<{ close: []; approve: [] }>()
     </div>
   </div>
 </template>
+<style scoped>
+.receipt-img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  background: #f4f7f5;
+  border: 1px solid #e0e7e3;
+  border-radius: 12px;
+}
+</style>

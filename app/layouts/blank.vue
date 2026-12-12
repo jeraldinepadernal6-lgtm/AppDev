@@ -1,5 +1,12 @@
 <template>
-  <div>
+  <div class="blank-layout">
     <slot />
   </div>
 </template>
+
+<style scoped>
+.blank-layout {
+  min-height: 100vh;
+  background: #f3f6f4;
+}
+</style>

@@ -1,7 +1,19 @@
-import { useStore } from '~/composables/useStore'
+export default defineNuxtRouteMiddleware(() => {
+  const store = useStore()
+  const auth = useAuth()
 
-// Student-only pages (checkout): guests and officers are sent to log in, then returned here.
-export default defineNuxtRouteMiddleware((to) => {
-  const { role } = useStore()
-  if (role.value !== 'student') return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+  const isLoggedIn = Boolean(store.isAuthenticated.value || auth.isAuthenticated.value)
+  const currentRole = store.role.value || auth.role.value
+
+  if (!isLoggedIn) {
+    return navigateTo('/login')
+  }
+
+  if (currentRole === 'officer') {
+    return navigateTo('/officer')
+  }
+
+  if (currentRole !== 'student') {
+    return navigateTo('/restricted')
+  }
 })

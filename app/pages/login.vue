@@ -17,7 +17,8 @@ import { demoUsers, entities } from '~/data/mockData'
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
-const { login } = useStore()
+const { login } = useAuth()
+const store = typeof useStore === 'function' ? useStore() : null
 
 // ?redirect=/products/USG-1 means "send me back here after login" and also shows the notice
 const redirect = computed(() => {
@@ -32,6 +33,7 @@ const password = ref('')
 const entity = ref('')
 const error = ref('')
 const showPassword = ref(false)
+const submitting = ref(false)
 
 const setMode = (next: 'student' | 'officer') => {
   mode.value = next
@@ -43,28 +45,45 @@ const cancel = () => navigateTo(redirect.value || '/')
 const demo = () => {
   id.value = demoUsers[mode.value].id
   password.value = demoUsers[mode.value].password
-  if (mode.value === 'officer') entity.value = 'CCIS'
+  entity.value = mode.value === 'officer' ? (demoUsers.officer.entity || 'CCIS') : ''
   error.value = ''
 }
 
-const submit = () => {
-  if (!id.value || !password.value || (mode.value === 'officer' && !entity.value)) {
+const submit = async () => {
+  error.value = ''
+
+  if (!id.value.trim() || !password.value || (mode.value === 'officer' && !entity.value)) {
     error.value = 'Please complete all required fields.'
     return
   }
-  const user = demoUsers[mode.value]
-  if (id.value !== user.id || password.value !== user.password) {
+
+  const demoAccount = demoUsers[mode.value]
+  if (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password) {
     error.value = 'Incorrect ID or password.'
     return
   }
-  login(mode.value, entity.value)
-  return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
+
+  try {
+    submitting.value = true
+    await login(mode.value, entity.value, id.value.trim(), password.value)
+
+    // Sync with existing store if your store exposes a login method
+    if (store && typeof (store as { login?: (r: string, e?: string) => void }).login === 'function') {
+      ;(store as { login: (r: string, e?: string) => void }).login(mode.value, entity.value)
+    }
+
+    return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
+  } catch {
+    error.value = 'Unable to sign in. Please try again.'
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
 <template>
   <main class="login-page">
-    <button class="login-close" aria-label="Close login" @click="cancel">
+    <button type="button" class="login-close" aria-label="Close login" @click="cancel">
       <X :size="20" />
     </button>
 
@@ -189,11 +208,27 @@ const submit = () => {
             </div>
           </label>
 
-          <button type="submit" class="submit-btn">
-            <span>Log in as {{ mode === 'student' ? 'Student' : 'Officer' }}</span>
+          <button type="submit" class="submit-btn" :disabled="submitting">
+            <span>
+              {{
+                submitting
+                  ? 'Signing in...'
+                  : `Log in as ${mode === 'student' ? 'Student' : 'Officer'}`
+              }}
+            </span>
             <ArrowRight :size="18" />
           </button>
         </form>
+
+        <div class="auth-links">
+          <NuxtLink to="/forgot-password">Forgot password?</NuxtLink>
+          <span>
+            New student?
+            <NuxtLink :to="redirect ? `/register?redirect=${encodeURIComponent(redirect)}` : '/register'">
+              Create an account
+            </NuxtLink>
+          </span>
+        </div>
 
         <p class="prototype-note">
           <ShieldCheck :size="16" />
@@ -562,17 +597,39 @@ const submit = () => {
   transition: background 0.16s ease, transform 0.12s ease;
 }
 
-.submit-btn:hover {
+.submit-btn:hover:not(:disabled) {
   background: #ffd24d;
   transform: translateY(-1px);
+}
+
+.submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .submit-btn:active {
   transform: scale(0.995);
 }
 
+.auth-links {
+  margin-top: 0.95rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+  color: #4b5563;
+}
+
+.auth-links a {
+  color: #066839;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid #f4c430;
+}
+
 .prototype-note {
-  margin: 1rem 0 0;
+  margin: 0.85rem 0 0;
   display: flex;
   align-items: center;
   justify-content: center;

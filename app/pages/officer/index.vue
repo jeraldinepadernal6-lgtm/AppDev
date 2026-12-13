@@ -17,13 +17,40 @@ import {
 } from '@lucide/vue'
 import { entityFor, peso, totalStock } from '~/data/mockData'
 import type { Order, OrderStatus, Product } from '~/data/mockData'
+import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({ layout: 'officer', middleware: 'auth' })
 
-const { entity, products, orders, officerTab: tab, toast } = useStore()
+const {
+  entity,
+  products,
+  orders,
+  officerTab: tab,
+  toast,
+  useMock,
+  loadCatalog,
+  loadOfficerOrders,
+  updateOrderStatus,
+} = useStore()
 const searchQuery = useState<string>('officer-search', () => '')
 
 const orderStatuses: OrderStatus[] = ['Pending Verification', 'Ready for Pickup', 'Claimed']
+const loading = ref(!useMock)
+const busy = ref(false)
+
+onMounted(async () => {
+  if (useMock) return
+  try {
+    await Promise.all([
+      products.value.length ? Promise.resolve() : loadCatalog(),
+      loadOfficerOrders(),
+    ])
+  } catch (err) {
+    toast(apiError(err, 'Could not load officer dashboard data.'))
+  } finally {
+    loading.value = false
+  }
+})
 
 const entityInfo = computed(() => entityFor(entity.value))
 const entityProducts = computed(() => products.value.filter((item) => item.entity === entity.value))
@@ -176,14 +203,40 @@ const stats = computed(() => {
   ]
 })
 
-const updateStatus = (id: string, status: OrderStatus) => {
-  orders.value = orders.value.map((order) =>
-    order.id === id
-      ? { ...order, status, claimCode: status === 'Pending Verification' ? undefined : order.claimCode || order.id }
-      : order,
-  )
-  receiptOrder.value = null
-  toast(status === 'Ready for Pickup' ? 'Order approved. Claim code generated.' : 'Order marked as claimed.')
+const generateClaimCode = () => Math.random().toString(36).slice(2, 10).toUpperCase()
+
+const updateStatus = async (id: string, status: OrderStatus) => {
+  if (busy.value) return
+  if (useMock) {
+    orders.value = orders.value.map((order) =>
+      order.id === id
+        ? { ...order, status, claimCode: status === 'Pending Verification' ? undefined : order.claimCode || order.id }
+        : order,
+    )
+    receiptOrder.value = null
+    toast(status === 'Ready for Pickup' ? 'Order approved. Claim code generated.' : 'Order marked as claimed.')
+    return
+  }
+
+  const target = orders.value.find((o) => o.id === id) as (Order & { apiId?: number }) | undefined
+  if (!target?.apiId) return
+  busy.value = true
+  try {
+    if (status === 'Ready for Pickup') {
+      await updateOrderStatus(target.apiId, 'READY_FOR_PICKUP', {
+        claim_code: target.claimCode || generateClaimCode(),
+      })
+      toast('Order approved. Claim code generated.')
+    } else if (status === 'Claimed') {
+      await updateOrderStatus(target.apiId, 'CLAIMED')
+      toast('Order marked as claimed.')
+    }
+    receiptOrder.value = null
+  } catch (err) {
+    toast(apiError(err, 'Could not update order status.'))
+  } finally {
+    busy.value = false
+  }
 }
 
 const approveReceipt = () => {
@@ -207,14 +260,38 @@ const toggleAll = () => {
 watch([selected, orderFilter, tab], () => { confirming.value = false })
 watch([orderFilter, entity], () => { selected.value = [] })
 
-const approveSelected = () => {
-  const ids = selectedOrders.value.map((o) => o.id)
-  if (!ids.length) return
-  orders.value = orders.value.map((o) =>
-    ids.includes(o.id) ? { ...o, status: 'Ready for Pickup' as const, claimCode: o.claimCode || o.id } : o,
-  )
-  selected.value = []
-  toast(`${ids.length} ${ids.length === 1 ? 'order' : 'orders'} approved. Claim codes generated.`)
+const approveSelected = async () => {
+  const targets = selectedOrders.value as (Order & { apiId?: number })[]
+  if (!targets.length || busy.value) return
+
+  if (useMock) {
+    const ids = targets.map((o) => o.id)
+    orders.value = orders.value.map((o) =>
+      ids.includes(o.id) ? { ...o, status: 'Ready for Pickup' as const, claimCode: o.claimCode || o.id } : o,
+    )
+    selected.value = []
+    toast(`${ids.length} ${ids.length === 1 ? 'order' : 'orders'} approved. Claim codes generated.`)
+    return
+  }
+
+  busy.value = true
+  try {
+    await Promise.all(
+      targets
+        .filter((o) => o.apiId)
+        .map((o) =>
+          updateOrderStatus(o.apiId!, 'READY_FOR_PICKUP', {
+            claim_code: o.claimCode || generateClaimCode(),
+          }),
+        ),
+    )
+    selected.value = []
+    toast(`${targets.length} ${targets.length === 1 ? 'order' : 'orders'} approved. Claim codes generated.`)
+  } catch (err) {
+    toast(apiError(err, 'Could not approve all selected orders.'))
+  } finally {
+    busy.value = false
+  }
 }
 
 const openAddProduct = () => {
@@ -461,14 +538,15 @@ const categoryBadgeClass = (type: string) => {
             Approve {{ selectedOrders.length }} totaling {{ peso(selectedTotal) }}? Check the receipts first.
           </span>
           <CommonButton variant="secondary" @click="confirming = false">Cancel</CommonButton>
-          <CommonButton @click="approveSelected">Yes, approve</CommonButton>
+          <CommonButton :disabled="busy" @click="approveSelected">Yes, approve</CommonButton>
         </template>
         <template v-else-if="selectedOrders.length">
           <span class="bulk-note">{{ selectedOrders.length }} selected</span>
-          <CommonButton @click="confirming = true">Approve selected ({{ selectedOrders.length }})</CommonButton>
+          <CommonButton :disabled="busy" @click="confirming = true">Approve selected ({{ selectedOrders.length }})</CommonButton>
         </template>
       </div>
       <div class="officer-orders">
+        <p v-if="loading && !visibleOrders.length" class="empty-row">Loading orders...</p>
         <article v-for="order in visibleOrders" :key="order.id">
           <div class="officer-order-main">
             <label class="bulk-check">
@@ -498,10 +576,18 @@ const categoryBadgeClass = (type: string) => {
           </div>
           <div class="row-actions">
             <CommonButton variant="ghost" @click="receiptOrder = order"><Eye :size="16" /> View receipt</CommonButton>
-            <CommonButton v-if="order.status === 'Pending Verification'" @click="updateStatus(order.id, 'Ready for Pickup')">
+            <CommonButton
+              v-if="order.status === 'Pending Verification'"
+              :disabled="busy"
+              @click="updateStatus(order.id, 'Ready for Pickup')"
+            >
               Approve order
             </CommonButton>
-            <CommonButton v-if="order.status === 'Ready for Pickup'" @click="updateStatus(order.id, 'Claimed')">
+            <CommonButton
+              v-if="order.status === 'Ready for Pickup'"
+              :disabled="busy"
+              @click="updateStatus(order.id, 'Claimed')"
+            >
               Mark as claimed
             </CommonButton>
             <CommonStatusBadge v-if="order.status === 'Claimed'" status="Claimed" />
@@ -951,4 +1037,4 @@ const categoryBadgeClass = (type: string) => {
     grid-template-columns: 1fr;
   }
 }
-</style> 
+</style>

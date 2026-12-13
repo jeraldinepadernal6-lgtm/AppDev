@@ -3,6 +3,7 @@ import {
   ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock, FileImage, LockKeyhole, QrCode, ShieldCheck, Upload,
 } from '@lucide/vue'
 import { entityFor, peso } from '~/data/mockData'
+import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({
   middleware: 'student',
@@ -41,7 +42,7 @@ const onFile = (event: Event) => {
 
 const nextPayment = () => {
   const issues: string[] = []
-  if (!/^\d+$/.test(reference.value)) issues.push('Enter a digits-only reference number.')
+  if (!/^\d{8,20}$/.test(reference.value)) issues.push('Reference number must be 8 to 20 digits.')
   if (Number(amount.value) !== product.price) issues.push(`Amount must match ${peso(product.price)}.`)
   if (!receipt.value) issues.push('Upload a JPG or PNG receipt screenshot.')
   errors.value = issues
@@ -60,10 +61,12 @@ const submit = async () => {
       receiptFile: receiptFile.value,
     })
     if (!orderId && !useMock) {
-      toast('Ordering is not connected to the backend yet.')
+      toast('Could not create pre-order.')
       return
     }
     await navigateTo({ path: '/my-orders', query: { submitted: '1' } })
+  } catch (err) {
+    toast(apiError(err, 'Could not submit your pre-order. Please try again.'))
   } finally {
     submitting.value = false
   }
@@ -129,7 +132,7 @@ const submit = async () => {
                 <button v-for="item in methods" :key="item" :class="{ active: method === item }" @click="method = item">{{ item }}</button>
               </div>
             </fieldset>
-            <label>Reference number<input v-model="reference" inputmode="numeric" placeholder="Enter digits only" /></label>
+            <label>Reference number<input v-model="reference" inputmode="numeric" placeholder="Enter 8 to 20 digits" /></label>
             <label>Amount sent<input v-model="amount" inputmode="decimal" :placeholder="product.price + '.00'" /></label>
             <label class="upload-box">
               <input type="file" accept="image/png,image/jpeg" @change="onFile" />

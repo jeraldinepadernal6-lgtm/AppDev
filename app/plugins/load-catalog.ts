@@ -9,9 +9,11 @@ export default defineNuxtPlugin(async () => {
     try {
       await loadCatalog()
     } catch (error) {
-      console.error('Could not reach the backend:', error)
+      const message = error instanceof Error ? error.message : String(error)
+      console.error('[load-catalog] Could not reach the backend:', message)
     }
   }
+
   for (const college of pickup.value) {
     const entity = entities.find((e) => e.code === college.code)
     if (!entity) continue

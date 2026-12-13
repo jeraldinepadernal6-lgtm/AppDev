@@ -1,17 +1,33 @@
 <script setup lang="ts">
 import { ArrowRight, CheckCircle2, ShoppingBag } from '@lucide/vue'
 import type { Order, OrderStatus } from '~/data/mockData'
+import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({
   middleware: 'student',
 })
 
 const route = useRoute()
-const { studentOrders } = useStore()
+const { products, studentOrders, loadCatalog, loadMyOrders, useMock, toast } = useStore()
 
 type Filter = 'All' | OrderStatus
 const statuses: Filter[] = ['All', 'Pending Verification', 'Ready for Pickup', 'Claimed']
 const filter = ref<Filter>('All')
+const loading = ref(!useMock)
+
+onMounted(async () => {
+  if (useMock) return
+  try {
+    await Promise.all([
+      products.value.length ? Promise.resolve() : loadCatalog(),
+      loadMyOrders(),
+    ])
+  } catch (err) {
+    toast(apiError(err, 'Could not load your orders.'))
+  } finally {
+    loading.value = false
+  }
+})
 
 const banner = computed(() => route.query.submitted === '1')
 const matches = (order: Order, status: Filter) =>
@@ -24,7 +40,15 @@ const browse = () => navigateTo('/')
 </script>
 
 <template>
-  <main v-if="!studentOrders.length" class="page orders-page">
+  <main v-if="loading && !studentOrders.length" class="page orders-page">
+    <div class="empty-state orders-empty">
+      <ShoppingBag />
+      <h1>Loading your orders...</h1>
+      <p>Fetching your latest pre-order statuses.</p>
+    </div>
+  </main>
+
+  <main v-else-if="!studentOrders.length" class="page orders-page">
     <div class="empty-state orders-empty">
       <ShoppingBag />
       <h1>No pre-orders yet</h1>

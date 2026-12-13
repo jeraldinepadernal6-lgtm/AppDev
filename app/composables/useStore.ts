@@ -7,6 +7,15 @@ import {
 } from '~/data/mockData'
 import type { ItemFeedback, OfficerTab } from '~/types'
 import type { AuthUser, RegisterPayload, UserRole } from '~/types/auth'
+import {
+  apiError,
+  toAuthUser,
+  toOrder,
+  toProduct,
+  type ApiOrder,
+  type ApiProduct,
+  type ApiUser,
+} from '~/utils/apiMappers'
 
 const DEMO_STUDENT_ID = '2023-00123'
 
@@ -38,6 +47,7 @@ export const useStore = () => {
     useMock ? withSeeds(demoStudentOrders.map((o) => ({ ...o })), entity.value) : [],
   )
   const studentOrders = computed(() => {
+    if (!useMock) return orders.value
     const studentId = user.value?.role === 'student' ? user.value.id : DEMO_STUDENT_ID
     return orders.value.filter((o) => o.studentId === studentId)
   })
@@ -151,42 +161,109 @@ export const useStore = () => {
     products.value = items.map((p) => toProduct(p, config.public.apiBase))
     pickup.value = colleges
   }
+
   const pickup = useState<{ code: string; pickup_office: string | null; pickup_hours: string | null }[]>(
     'unimerch-pickup',
     () => [],
   )
 
+  const loadMyOrders = async () => {
+    if (useMock || !token.value) return
+    const list = await api<ApiOrder[]>('/orders/my-orders')
+    orders.value = list.map((o) => toOrder(o, config.public.apiBase))
+  }
+
+  const loadOfficerOrders = async () => {
+    if (useMock || !token.value) return
+    const list = await api<ApiOrder[]>('/officer/orders')
+    orders.value = list.map((o) => toOrder(o, config.public.apiBase))
+  }
+
   const logout = async (message = 'You have been logged out.') => {
     token.value = null
     user.value = null
+    orders.value = []
     toast(message)
     return navigateTo('/login')
   }
 
-  const submitOrder = (productId: string, color: string, size: string, data: Partial<Order>) => {
-    if (!useMock) return '' // the real order upload is the next step
+  const submitOrder = async (
+    productId: string,
+    color: string,
+    size: string,
+    data: Partial<Order> & { receiptFile?: File | null },
+  ): Promise<string> => {
     const product = products.value.find((p) => p.id === productId)
     if (!product) return ''
-    const now = new Date()
-    const date = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-    const id = `CSU-${Math.random().toString(16).slice(2, 8).toUpperCase()}`
-    const order: Order = {
-      id,
-      student: user.value?.fullName ?? 'Juan Dela Cruz',
-      studentId: user.value?.id ?? '2023-00123',
-      productId,
-      size,
-      color,
-      amount: product.price,
-      method: data.method ?? 'GCash',
-      reference: data.reference ?? '',
-      date: `${date} · ${time}`,
-      status: 'Pending Verification',
-      receipt: data.receipt,
+
+    if (useMock) {
+      const now = new Date()
+      const date = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      const id = `CSU-${Math.random().toString(16).slice(2, 8).toUpperCase()}`
+      const order: Order = {
+        id,
+        student: user.value?.fullName ?? 'Juan Dela Cruz',
+        studentId: user.value?.id ?? '2023-00123',
+        productId,
+        size,
+        color,
+        amount: product.price,
+        method: data.method ?? 'GCash',
+        reference: data.reference ?? '',
+        date: `${date} · ${time}`,
+        status: 'Pending Verification',
+        receipt: data.receipt,
+      }
+      orders.value = [order, ...orders.value]
+      return id
     }
-    orders.value = [order, ...orders.value]
-    return id
+
+    if (!data.receiptFile) throw new Error('Receipt image file is required.')
+
+    const form = new FormData()
+    form.append('product_id', String(Number(productId)))
+    form.append('color', color)
+    form.append('size', size)
+    form.append('payment_method', (data.method ?? 'GCash').toUpperCase())
+    form.append('reference_number', data.reference ?? '')
+    form.append('amount_paid', product.price.toFixed(2))
+    form.append('receipt', data.receiptFile)
+
+    const created = await api<ApiOrder>('/orders', {
+      method: 'POST',
+      body: form,
+    })
+    const mapped = toOrder(created, config.public.apiBase)
+    orders.value = [mapped, ...orders.value]
+    return mapped.id
+  }
+
+  const updateOrderStatus = async (
+    orderApiId: number,
+    status: 'READY_FOR_PICKUP' | 'REJECTED' | 'CLAIMED',
+    extra: { reason?: string; claim_code?: string } = {},
+  ) => {
+    if (useMock) return
+    const updated = await api<ApiOrder>(`/orders/${orderApiId}`, {
+      method: 'PATCH',
+      body: { status, ...extra },
+    })
+    const mapped = toOrder(updated, config.public.apiBase)
+    orders.value = orders.value.map((o) => ((o as Order & { apiId?: number }).apiId === orderApiId ? mapped : o))
+    return mapped
+  }
+
+  const saveVariantStock = async (
+    productId: string,
+    items: { variant_id: number; stock_quantity: number; expected_stock_quantity: number }[],
+  ) => {
+    if (useMock) return
+    await api(`/products/${Number(productId)}/stock`, {
+      method: 'PUT',
+      body: { items },
+    })
+    await loadCatalog()
   }
 
   return {
@@ -204,6 +281,8 @@ export const useStore = () => {
     ratingOf,
     useMock,
     loadCatalog,
+    loadMyOrders,
+    loadOfficerOrders,
     pickup,
     search,
     toastMessage,
@@ -212,5 +291,7 @@ export const useStore = () => {
     register,
     logout,
     submitOrder,
+    updateOrderStatus,
+    saveVariantStock,
   }
 }

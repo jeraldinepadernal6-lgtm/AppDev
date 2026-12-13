@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { ChevronDown, Minus, Plus } from '@lucide/vue'
+import { Check, ChevronDown, Minus, Plus } from '@lucide/vue'
 import { totalStock } from '~/data/mockData'
 import type { Product } from '~/data/mockData'
+import { apiError } from '~/utils/apiMappers'
 
 /** Officer stock editor. Displays compact product rows that expand on click, grouped by color then size. */
 const props = defineProps<{ products: Product[] }>()
 
-const { products: allProducts } = useStore()
+const { products: allProducts, useMock, saveVariantStock, toast } = useStore()
 const searchQuery = useState<string>('officer-search', () => '')
 const expandedIds = ref<string[]>([])
+const baselineStock = ref<Record<string, Record<string, number>>>({})
+const savingIds = ref<Record<string, boolean>>({})
+
+const captureBaseline = (product: Product) => {
+  if (!baselineStock.value[product.id]) {
+    baselineStock.value[product.id] = { ...product.stock }
+  }
+}
+
+const hasChanges = (product: Product) => {
+  const base = baselineStock.value[product.id]
+  if (!base) return false
+  return Object.keys(product.stock || {}).some((key) => Number(product.stock[key]) !== Number(base[key]))
+}
 
 const filteredProducts = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -24,6 +39,8 @@ const toggleExpand = (id: string) => {
   if (isExpanded(id)) {
     expandedIds.value = expandedIds.value.filter((item) => item !== id)
   } else {
+    const product = props.products.find((p) => p.id === id)
+    if (product) captureBaseline(product)
     expandedIds.value = [...expandedIds.value, id]
   }
 }
@@ -80,13 +97,44 @@ const colorDotStyle = (colorName: string) => {
 // whole numbers only, never below zero, never NaN
 const clamp = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0)
 
+const persistStock = async (product: Product) => {
+  if (useMock) return
+  const base = baselineStock.value[product.id] ?? {}
+  const variantIds = (product as Product & { variantIds?: Record<string, number> }).variantIds ?? {}
+
+  const items = Object.entries(product.stock || {})
+    .filter(([key, val]) => variantIds[key] && Number(val) !== Number(base[key]))
+    .map(([key, val]) => ({
+      variant_id: variantIds[key]!,
+      stock_quantity: clamp(Number(val)),
+      expected_stock_quantity: clamp(Number(base[key] ?? val)),
+    }))
+
+  if (!items.length) return
+
+  savingIds.value[product.id] = true
+  try {
+    await saveVariantStock(product.id, items)
+    const refreshed = allProducts.value.find((p) => p.id === product.id)
+    baselineStock.value[product.id] = { ...(refreshed?.stock ?? product.stock) }
+    toast(`Stock updated for ${product.name}.`)
+  } catch (err) {
+    toast(apiError(err, 'Could not save stock changes.'))
+  } finally {
+    savingIds.value[product.id] = false
+  }
+}
+
 const update = (id: string, key: string, value: number) => {
+  const target = allProducts.value.find((p) => p.id === id)
+  if (target) captureBaseline(target)
   allProducts.value = allProducts.value.map((product) =>
     product.id === id ? { ...product, stock: { ...product.stock, [key]: clamp(value) } } : product,
   )
 }
 
-const toggleSoldOut = (product: Product, event: Event) => {
+const toggleSoldOut = async (product: Product, event: Event) => {
+  captureBaseline(product)
   const input = event.target as HTMLInputElement
   const amount = input.checked ? 0 : clamp(Number(window.prompt('Restock each variant with how many items?', '5') ?? 0))
   allProducts.value = allProducts.value.map((item) =>
@@ -96,6 +144,7 @@ const toggleSoldOut = (product: Product, event: Event) => {
   )
   const updated = allProducts.value.find((item) => item.id === product.id)
   input.checked = updated ? totalStock(updated) === 0 : input.checked
+  if (updated) await persistStock(updated)
 }
 
 const onType = (id: string, key: string, event: Event) =>
@@ -107,7 +156,7 @@ const onType = (id: string, key: string, event: Event) =>
     <div class="inventory-header">
       <div>
         <h2>Inventory</h2>
-        <p>Click any product to expand and adjust stock by color and size. Changes save automatically.</p>
+        <p>Click any product to expand and adjust stock by color and size.</p>
       </div>
     </div>
 
@@ -151,6 +200,7 @@ const onType = (id: string, key: string, event: Event) =>
                 type="checkbox"
                 class="soldout-checkbox"
                 :checked="totalStock(product) === 0"
+                :disabled="savingIds[product.id]"
                 @change="toggleSoldOut(product, $event)"
               />
               <span class="soldout-slider" />
@@ -205,6 +255,12 @@ const onType = (id: string, key: string, event: Event) =>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div v-if="!useMock && hasChanges(product)" class="save-stock-bar">
+            <CommonButton :disabled="savingIds[product.id]" @click="persistStock(product)">
+              <Check :size="16" /> {{ savingIds[product.id] ? 'Saving...' : 'Save stock changes' }}
+            </CommonButton>
           </div>
         </div>
       </article>
@@ -510,6 +566,14 @@ const onType = (id: string, key: string, event: Event) =>
 .step-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.save-stock-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2ebe6;
 }
 
 .empty-inv {

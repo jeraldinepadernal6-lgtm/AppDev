@@ -4,8 +4,34 @@ import { peso } from '~/data/mockData'
 import type { Order, Product } from '~/data/mockData'
 
 /** Receipt verification modal. Emits `close` and `approve`. */
-defineProps<{ order: Order; product: Product }>()
+const props = defineProps<{ order: Order; product: Product }>()
 const emit = defineEmits<{ close: []; approve: [] }>()
+
+const config = useRuntimeConfig()
+const api = useApi()
+const { useMock } = useStore()
+
+const receiptUrl = ref(props.order.receipt || '')
+const loadingReceipt = ref(false)
+
+onMounted(async () => {
+  if (receiptUrl.value || useMock) return
+  const apiId = (props.order as Order & { apiId?: number }).apiId
+  if (!apiId) return
+
+  loadingReceipt.value = true
+  try {
+    const res = await api<string | { url?: string; receipt_url?: string }>(`/orders/${apiId}/receipt`)
+    const raw = typeof res === 'string' ? res : res.url || res.receipt_url || ''
+    if (raw) {
+      receiptUrl.value = raw.startsWith('/') ? new URL(raw, config.public.apiBase).href : raw
+    }
+  } catch {
+    // fallback to placeholder if receipt image cannot be retrieved
+  } finally {
+    loadingReceipt.value = false
+  }
+})
 
 const onKey = (event: KeyboardEvent) => {
   if (event.key === 'Escape') emit('close')
@@ -24,10 +50,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <p>Check the uploaded receipt against the student's typed information.</p>
       </div>
       <div class="receipt-compare">
-        <img v-if="order.receipt" :src="order.receipt" alt="Receipt uploaded by the student" class="receipt-img" />
+        <img v-if="receiptUrl" :src="receiptUrl" alt="Receipt uploaded by the student" class="receipt-img" />
         <div v-else class="receipt-placeholder">
           <FileImage />
-          <b>Receipt screenshot</b>
+          <b>{{ loadingReceipt ? 'Loading receipt...' : 'Receipt screenshot' }}</b>
           <span>{{ order.method }} payment to {{ product.entity }}</span>
         </div>
         <dl>
@@ -44,6 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </div>
   </div>
 </template>
+
 <style scoped>
 .receipt-img {
   display: block;

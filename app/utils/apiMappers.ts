@@ -1,5 +1,5 @@
 /** Converts backend (snake_case) data into the shapes the screens already use. */
-import type { MerchEvent, MerchYear, Product } from '~/data/mockData'
+import type { MerchEvent, MerchYear, Order, Product } from '~/data/mockData'
 import type { AuthUser } from '~/types/auth'
 
 export type ApiUser = {
@@ -26,6 +26,72 @@ export type ApiProduct = {
   variants: { id: number; color: string | null; size: string | null; stock: number }[]
   images: { url: string; color: string | null }[]
   specs: { material: string | null; fit: string | null; print: string | null; care: string | null }
+}
+
+export type ApiOrder = {
+  id: number
+  order_code: string
+  status: string
+  item: {
+    product_id: number
+    product_name: string
+    color: string | null
+    size: string | null
+    unit_price: string
+  }
+  entity: { code: string; name: string }
+  pickup: { office: string; hours: string }
+  payment: {
+    method: string
+    reference_number: string
+    amount_paid: string
+    submitted_at: string
+    acknowledgment_no: string | null
+  }
+  review_reason: string | null
+  claim_code: string | null
+  claimed_at: string | null
+  receipt_url?: string | null
+  buyer: {
+    full_name: string
+    student_id: string
+  }
+  created_at: string
+  updated_at: string
+}
+
+const ORDER_STATUS_MAP: Record<string, Order['status']> = {
+  PENDING_VERIFICATION: 'Pending Verification',
+  READY_FOR_PICKUP: 'Ready for Pickup',
+  CLAIMED: 'Claimed',
+  REJECTED: 'Rejected' as Order['status'],
+}
+
+export const toOrder = (o: ApiOrder, apiBase: string): Order => {
+  const dt = new Date(o.created_at || o.payment.submitted_at)
+  const dateStr = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const timeStr = dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  const receipt = o.receipt_url
+    ? (o.receipt_url.startsWith('/') ? new URL(o.receipt_url, apiBase).href : o.receipt_url)
+    : undefined
+
+  return {
+    id: o.order_code || String(o.id),
+    apiId: o.id,
+    student: o.buyer?.full_name ?? 'Student',
+    studentId: o.buyer?.student_id ?? '',
+    productId: String(o.item.product_id),
+    size: o.item.size || 'ONE',
+    color: o.item.color || 'Standard',
+    amount: Number(o.payment.amount_paid || o.item.unit_price),
+    method: o.payment.method.toUpperCase() === 'MAYA' ? 'Maya' : 'GCash',
+    reference: o.payment.reference_number,
+    date: `${dateStr} · ${timeStr}`,
+    status: ORDER_STATUS_MAP[o.status] ?? 'Pending Verification',
+    claimCode: o.claim_code ?? undefined,
+    rejectionReason: o.review_reason ?? undefined,
+    receipt,
+  } as Order
 }
 
 export const toAuthUser = (u: ApiUser): AuthUser => {

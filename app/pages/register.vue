@@ -43,9 +43,9 @@ const loading = ref(false)
 const cancel = () => navigateTo(redirect.value)
 
 const fillSample = () => {
-  fullName.value = 'Jeraldine Padernal'
+  fullName.value = 'Juan Dela Cruz'
   studentId.value = '2023-01482'
-  email.value = 'jeraldine.padernal@carsu.edu.ph'
+  email.value = 'juan.delacruz@carsu.edu.ph'
   college.value = collegeOptions[0] ?? ''
   programYear.value = 'BSIT - 3rd Year'
   contactNumber.value = '09123456789'

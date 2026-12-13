@@ -25,7 +25,7 @@ export const useAuth = () => {
         id: id || (nextRole === 'officer' ? 'OFC-0001' : '2023-00123'),
         fullName:
           fullName.trim() ||
-          (nextRole === 'officer' ? 'Campus Org Officer' : 'Jeraldine Padernal'),
+          (nextRole === 'officer' ? 'Campus Org Officer' : 'Juan Dela Cruz'),
         email: nextRole === 'officer' ? 'officer@carsu.edu.ph' : 'student@carsu.edu.ph',
         role: nextRole,
         entity: nextRole === 'officer' ? entity || 'CCIS' : undefined,
@@ -67,9 +67,14 @@ export const useAuth = () => {
   }
 
   const logout = async () => {
+    const store = useStore()
+    if (typeof store.logout === 'function') {
+      store.logout()
+    }
+    store.user.value = null
     token.value = null
     user.value = null
-    await navigateTo('/login')
+    await navigateTo('/login', { replace: true })
   }
 
   return {

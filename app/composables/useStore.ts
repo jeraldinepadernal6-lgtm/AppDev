@@ -84,7 +84,7 @@ export const useStore = () => {
         id: id || (nextRole === 'officer' ? 'OFC-0001' : '2023-00123'),
         fullName:
           fullName.trim() ||
-          (nextRole === 'officer' ? 'Campus Org Officer' : 'Jeraldine Padernal'),
+          (nextRole === 'officer' ? 'Campus Org Officer' : 'Juan Dela Cruz'),
         email: nextRole === 'officer' ? 'officer@carsu.edu.ph' : 'student@carsu.edu.ph',
         role: nextRole,
         entity: nextRole === 'officer' ? entity || 'CCIS' : undefined,
@@ -173,7 +173,7 @@ export const useStore = () => {
     const id = `CSU-${Math.random().toString(16).slice(2, 8).toUpperCase()}`
     const order: Order = {
       id,
-      student: user.value?.fullName ?? 'Jeraldine Padernal',
+      student: user.value?.fullName ?? 'Juan Dela Cruz',
       studentId: user.value?.id ?? '2023-00123',
       productId,
       size,

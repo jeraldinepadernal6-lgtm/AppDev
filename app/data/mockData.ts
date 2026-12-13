@@ -476,7 +476,7 @@ const merch: Record<string, { event?: MerchEvent; items: MerchItem[] }> = {
           "Black|XS": 10, "Black|S": 20, "Black|M": 30, "Black|L": 15,
         },
         imageByColor: {
-          White: "/assets/ccis/sangka/2025/T-Shirt1.png",
+          White: "/assets/ccis/sangka/2025/T-Shirt1.jpg",
           Black: "/assets/ccis/sangka/2025/T-Shirt2.jpg",
         },
       },

@@ -1,37 +1,56 @@
 <script setup lang="ts">
-const { logout } = useStore()
-const confirmLogoutOpen = ref(false)
+const { logout, toast } = useStore()
+const confirmLogout = ref(false)
 
 const requestOfficerLogout = () => {
-  confirmLogoutOpen.value = true
+  confirmLogout.value = true
 }
-
-const cancelOfficerLogout = () => {
-  confirmLogoutOpen.value = false
-}
-
-const confirmOfficerLogout = async () => {
-  confirmLogoutOpen.value = false
-  await logout('Logged out of officer dashboard.')
-}
-
 provide('requestOfficerLogout', requestOfficerLogout)
+
+const confirmSignOut = async () => {
+  confirmLogout.value = false
+  logout()
+  toast('Logged out.')
+  await navigateTo('/login')
+}
 </script>
 
 <template>
-  <div class="officer-app">
+  <div class="officer-shell">
     <OfficerNav @logout-click="requestOfficerLogout" />
-    <slot />
-    <CommonFooter officer />
+    <div class="officer-main-area">
+      <slot />
+    </div>
 
+    <CommonToast />
     <CommonConfirmModal
-      :open="confirmLogoutOpen"
-      title="Log out of Officer Dashboard?"
-      description="You will be signed out of your officer session and returned to the home page."
-      confirm-label="Log Out"
-      cancel-label="Stay Signed In"
-      @cancel="cancelOfficerLogout"
-      @confirm="confirmOfficerLogout"
+      v-if="confirmLogout"
+      title="Log out?"
+      message="You'll need to sign in again to manage orders or stock."
+      confirm-text="Log out"
+      danger
+      @cancel="confirmLogout = false"
+      @confirm="confirmSignOut"
     />
   </div>
-</template> 
+</template>
+
+<style scoped>
+.officer-shell {
+  min-height: 100vh;
+  background: #f6f8f7;
+  display: flex;
+  flex-direction: column;
+}
+
+.officer-main-area {
+  margin-left: 240px;
+  flex: 1;
+}
+
+@media (max-width: 960px) {
+  .officer-main-area {
+    margin-left: 0;
+  }
+}
+</style>

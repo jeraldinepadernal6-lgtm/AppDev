@@ -136,6 +136,14 @@ const selectNav = async (key: OfficerTab | 'dashboard') => {
   tab.value = key === 'dashboard' ? 'orders' : key
 }
 
+// the layout shows an "are you sure?" box before logging out
+const requestLogout = inject<() => void>('requestOfficerLogout')
+const askLogout = () => {
+  profileMenuOpen.value = false
+  mobileOpen.value = false
+  return requestLogout ? requestLogout() : onOfficerLogoutClick()
+}
+
 const toggleNotifMenu = () => {
   profileMenuOpen.value = false
   notifMenuOpen.value = !notifMenuOpen.value
@@ -305,7 +313,7 @@ const onOfficerLogoutClick = async () => {
         </button>
 
         <div v-if="profileMenuOpen" class="profile-dropdown">
-          <button type="button" class="dropdown-logout" @click="onOfficerLogoutClick">
+          <button type="button" class="dropdown-logout" @click="askLogout">
             <LogOut :size="16" />
             <span>Log Out</span>
           </button>

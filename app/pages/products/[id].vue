@@ -99,7 +99,7 @@ const sizeAvailable = (item: string) => !color.value || (product.value.stock[`${
 const back = () => navigateTo('/')
 const preorder = () => {
   if (role.value === 'student') {
-    return navigateTo({ path: '/preorder', query: { product: product.value.id, color: color.value, size: size.value } })
+    return navigateTo({ path: '/pre-order', query: { product: product.value.id, color: color.value, size: size.value } })
   }
   return navigateTo({ path: '/login', query: { redirect: route.fullPath } })
 }

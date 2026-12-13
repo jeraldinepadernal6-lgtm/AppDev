@@ -6,7 +6,7 @@ export const useAuth = () => {
   const config = useRuntimeConfig()
   const apiBase = (config.public.apiBase as string) || 'http://localhost:8000/api'
 
-  const user = useState<AuthUser | null>('auth-user', () => null)
+  const user = useState<AuthUser | null>('unimerch-auth-user', () => null)
   const token = useCookie<string | null>('unimerch_token', { default: () => null })
 
   const role = computed<UserRole | null>(() => user.value?.role ?? null)
@@ -17,15 +17,12 @@ export const useAuth = () => {
     entity = '',
     id = '',
     password = '',
-    fullName = '',
   ): Promise<AuthUser> => {
     if (USE_MOCK) {
       token.value = 'mock-jwt-token'
       user.value = {
         id: id || (nextRole === 'officer' ? 'OFC-0001' : '2023-00123'),
-        fullName:
-          fullName.trim() ||
-          (nextRole === 'officer' ? 'Campus Org Officer' : 'Juan Dela Cruz'),
+        fullName: nextRole === 'officer' ? 'Campus Org Officer' : 'CSU Student',
         email: nextRole === 'officer' ? 'officer@carsu.edu.ph' : 'student@carsu.edu.ph',
         role: nextRole,
         entity: nextRole === 'officer' ? entity || 'CCIS' : undefined,
@@ -67,14 +64,9 @@ export const useAuth = () => {
   }
 
   const logout = async () => {
-    const store = useStore()
-    if (typeof store.logout === 'function') {
-      store.logout()
-    }
-    store.user.value = null
     token.value = null
     user.value = null
-    await navigateTo('/login', { replace: true })
+    await navigateTo('/login')
   }
 
   return {

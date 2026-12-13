@@ -4,7 +4,10 @@ import {
 } from '@lucide/vue'
 import { entityFor, peso } from '~/data/mockData'
 
-definePageMeta({ middleware: 'student' })
+definePageMeta({
+  middleware: 'student',
+  alias: ['/preorder'],
+})
 
 const route = useRoute()
 const { products, submitOrder, useMock, toast } = useStore()
@@ -24,11 +27,16 @@ const method = ref<'GCash' | 'Maya'>('GCash')
 const reference = ref('')
 const amount = ref('')
 const receipt = ref('')
+const receiptFile = ref<File | null>(null)
+const submitting = ref(false)
 const errors = ref<string[]>([])
 
 const onFile = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (file && file.size <= 5_000_000) receipt.value = URL.createObjectURL(file)
+  if (file && file.size <= 5_000_000) {
+    receiptFile.value = file
+    receipt.value = URL.createObjectURL(file)
+  }
 }
 
 const nextPayment = () => {
@@ -41,10 +49,24 @@ const nextPayment = () => {
 }
 
 const back = () => navigateTo(`/products/${product.id}`)
-const submit = () => {
-  if (!useMock) return toast('Ordering is not connected to the backend yet.')
-  submitOrder(product.id, color, size, { method: method.value, reference: reference.value, receipt: receipt.value })
-  return navigateTo({ path: '/my-orders', query: { submitted: '1' } })
+const submit = async () => {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    const orderId = await submitOrder(product.id, color, size, {
+      method: method.value,
+      reference: reference.value,
+      receipt: receipt.value,
+      receiptFile: receiptFile.value,
+    })
+    if (!orderId && !useMock) {
+      toast('Ordering is not connected to the backend yet.')
+      return
+    }
+    await navigateTo({ path: '/my-orders', query: { submitted: '1' } })
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -140,7 +162,9 @@ const submit = () => {
           </div>
           <div class="checkout-actions">
             <CommonButton variant="secondary" @click="step = 2">Edit payment</CommonButton>
-            <CommonButton @click="submit">Submit pre-order <Check :size="17" /></CommonButton>
+            <CommonButton :disabled="submitting" @click="submit">
+              {{ submitting ? 'Submitting...' : 'Submit pre-order' }} <Check :size="17" />
+            </CommonButton>
           </div>
         </template>
       </section>

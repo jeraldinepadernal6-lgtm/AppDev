@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { logout, toast } = useStore()
+const { logout } = useStore()
 const confirmLogout = ref(false)
 
 const requestOfficerLogout = () => {
@@ -9,9 +9,7 @@ provide('requestOfficerLogout', requestOfficerLogout)
 
 const confirmSignOut = async () => {
   confirmLogout.value = false
-  logout()
-  toast('Logged out.')
-  await navigateTo('/login')
+  await logout('Logged out of officer dashboard.')
 }
 </script>
 
@@ -22,13 +20,11 @@ const confirmSignOut = async () => {
       <slot />
     </div>
 
-    <CommonToast />
     <CommonConfirmModal
-      v-if="confirmLogout"
+      :open="confirmLogout"
       title="Log out?"
-      message="You'll need to sign in again to manage orders or stock."
-      confirm-text="Log out"
-      danger
+      description="You'll need to sign in again to manage orders or stock."
+      confirm-label="Log out"
       @cancel="confirmLogout = false"
       @confirm="confirmSignOut"
     />

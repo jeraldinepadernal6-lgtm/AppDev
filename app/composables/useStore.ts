@@ -175,7 +175,9 @@ export const useStore = () => {
 
   const loadOfficerOrders = async () => {
     if (useMock || !token.value) return
-    const list = await api<ApiOrder[]>('/officer/orders')
+    const res = await api<ApiOrder[] | { items?: ApiOrder[]; data?: ApiOrder[] }>('/officer/orders')
+    console.log('officer orders response:', res)
+    const list = Array.isArray(res) ? res : res.items ?? res.data ?? []
     orders.value = list.map((o) => toOrder(o, config.public.apiBase))
   }
 
@@ -245,13 +247,15 @@ export const useStore = () => {
     extra: { reason?: string; claim_code?: string } = {},
   ) => {
     if (useMock) return
-    const updated = await api<ApiOrder>(`/orders/${orderApiId}`, {
-      method: 'PATCH',
-      body: { status, ...extra },
-    })
-    const mapped = toOrder(updated, config.public.apiBase)
-    orders.value = orders.value.map((o) => ((o as Order & { apiId?: number }).apiId === orderApiId ? mapped : o))
-    return mapped
+    try {
+      await api(`/orders/${orderApiId}`, {
+        method: 'PATCH',
+        body: { status, ...extra },
+      })
+    } finally {
+      // always show what the server has now, even if the update was refused
+      await loadOfficerOrders()
+    }
   }
 
   const saveVariantStock = async (

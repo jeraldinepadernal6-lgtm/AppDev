@@ -46,6 +46,7 @@ onMounted(async () => {
       loadOfficerOrders(),
     ])
   } catch (err) {
+    console.error('officer load failed:', err)
     toast(apiError(err, 'Could not load officer dashboard data.'))
   } finally {
     loading.value = false
@@ -228,7 +229,10 @@ const updateStatus = async (id: string, status: OrderStatus) => {
       })
       toast('Order approved. Claim code generated.')
     } else if (status === 'Claimed') {
-      await updateOrderStatus(target.apiId, 'CLAIMED')
+      // the student shows this code at pickup; the server checks it
+      const code = window.prompt('Enter the claim code shown by the student')?.trim()
+      if (!code) return
+      await updateOrderStatus(target.apiId, 'CLAIMED', { claim_code: code })
       toast('Order marked as claimed.')
     }
     receiptOrder.value = null

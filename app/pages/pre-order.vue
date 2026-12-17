@@ -11,14 +11,22 @@ definePageMeta({
 })
 
 const route = useRoute()
-const { products, submitOrder, useMock, toast } = useStore()
+const { products, pickup, submitOrder, useMock, toast } = useStore()
 
 // the product page sends ?product=ID&color=...&size=...
 const product = products.value.find((item) => item.id === route.query.product)
 if (!product) throw createError({ statusCode: 404, statusMessage: 'Pick an item from the catalog first', fatal: true })
 const color = String(route.query.color ?? '')
 const size = String(route.query.size ?? '')
-const entity = entityFor(product.entity)
+const entity = computed(() => {
+  const fallback = entityFor(product.entity)
+  const live = pickup.value.find((c) => c.code === product.entity)
+  return {
+    ...fallback,
+    office: live?.pickup_office || fallback.office,
+    hours: live?.pickup_hours || fallback.hours,
+  }
+})
 
 const stepLabels = ['Pickup', 'Payment', 'Review']
 const methods = ['GCash', 'Maya'] as const

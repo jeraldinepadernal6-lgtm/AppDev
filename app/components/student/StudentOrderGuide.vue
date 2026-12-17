@@ -47,7 +47,12 @@ const needs = [
 
 <style scoped>
 .guide-section {
-  padding: 36px 0 48px;
+  min-height: calc(100vh - 80px);
+  scroll-margin-top: 80px;
+  padding: 48px 0 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .section-heading {

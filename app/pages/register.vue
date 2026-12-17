@@ -19,6 +19,9 @@ import { collegeOptions } from '~/data/mockData'
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
+const config = useRuntimeConfig()
+const isMock = computed(() => Boolean(config.public.useMock))
+
 const { register, useMock } = useStore()
 const sentMessage = ref('')
 
@@ -43,6 +46,7 @@ const loading = ref(false)
 const cancel = () => navigateTo(redirect.value)
 
 const fillSample = () => {
+  if (!isMock.value) return
   fullName.value = 'Juan Dela Cruz'
   studentId.value = '2023-01482'
   email.value = 'juan.delacruz@carsu.edu.ph'
@@ -152,8 +156,12 @@ const submit = async () => {
       <section class="auth-form-col">
         <div class="form-heading">
           <h2>Student Sign Up</h2>
-<p v-if="sentMessage" role="status" class="sent-message">{{ sentMessage }} <NuxtLink to="/login">Go to log in</NuxtLink></p>
-          <button type="button" class="helper-btn" @click="fillSample">Fill sample</button>
+          <p v-if="sentMessage" role="status" class="sent-message">
+            {{ sentMessage }} <NuxtLink to="/login">Go to log in</NuxtLink>
+          </p>
+          <button v-if="isMock" type="button" class="helper-btn" @click="fillSample">
+            Fill sample
+          </button>
         </div>
 
         <div v-if="error" class="error-banner" role="alert">
@@ -161,13 +169,18 @@ const submit = async () => {
           <span>{{ error }}</span>
         </div>
 
-        <form class="auth-form" @submit.prevent="submit">
+        <form class="auth-form" autocomplete="off" @submit.prevent="submit">
           <div class="two-col">
             <label class="field">
               <span class="field-label">Full Name</span>
               <div class="input-shell">
                 <User :size="17" class="input-icon" />
-                <input v-model="fullName" type="text" placeholder="e.g. Juan Dela Cruz" />
+                <input
+                  v-model="fullName"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="e.g. Juan Dela Cruz"
+                />
               </div>
             </label>
 
@@ -175,7 +188,12 @@ const submit = async () => {
               <span class="field-label">Student ID</span>
               <div class="input-shell">
                 <GraduationCap :size="17" class="input-icon" />
-                <input v-model="studentId" type="text" placeholder="e.g. 2023-00123" />
+                <input
+                  v-model="studentId"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Enter your Student ID"
+                />
               </div>
             </label>
           </div>
@@ -185,7 +203,12 @@ const submit = async () => {
               <span class="field-label">Institutional Email</span>
               <div class="input-shell">
                 <Mail :size="17" class="input-icon" />
-                <input v-model="email" type="email" placeholder="name@carsu.edu.ph" />
+                <input
+                  v-model="email"
+                  type="email"
+                  autocomplete="off"
+                  placeholder="name@carsu.edu.ph"
+                />
               </div>
             </label>
 
@@ -193,7 +216,12 @@ const submit = async () => {
               <span class="field-label">Mobile Number</span>
               <div class="input-shell">
                 <Phone :size="17" class="input-icon" />
-                <input v-model="contactNumber" type="tel" placeholder="09XX-XXX-XXXX" />
+                <input
+                  v-model="contactNumber"
+                  type="tel"
+                  autocomplete="off"
+                  placeholder="09XX-XXX-XXXX"
+                />
               </div>
             </label>
           </div>
@@ -216,7 +244,12 @@ const submit = async () => {
               <span class="field-label">Program &amp; Year</span>
               <div class="input-shell">
                 <GraduationCap :size="17" class="input-icon" />
-                <input v-model="programYear" type="text" placeholder="e.g. BSIT - 3rd Year" />
+                <input
+                  v-model="programYear"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="e.g. BSIT - 3rd Year"
+                />
               </div>
             </label>
           </div>
@@ -229,6 +262,7 @@ const submit = async () => {
                 <input
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
                   placeholder="Min. 8 characters"
                 />
                 <button
@@ -250,6 +284,7 @@ const submit = async () => {
                 <input
                   v-model="confirmPassword"
                   :type="showPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
                   placeholder="Re-enter password"
                 />
               </div>
@@ -277,7 +312,7 @@ const submit = async () => {
           </NuxtLink>
         </p>
 
-        <p class="prototype-note">
+        <p v-if="isMock" class="prototype-note">
           <ShieldCheck :size="16" />
           <span>Frontend prototype mode active. Ready for backend API integration.</span>
         </p>

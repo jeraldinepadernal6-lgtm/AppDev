@@ -17,8 +17,11 @@ import { demoUsers, entities } from '~/data/mockData'
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
+const config = useRuntimeConfig()
+const isMock = computed(() => Boolean(config.public.useMock))
+
 const { login } = useAuth()
-const { useMock, login: apiLogin } = useStore()
+const { login: apiLogin } = useStore()
 const store = typeof useStore === 'function' ? useStore() : null
 
 // ?redirect=/products/USG-1 means "send me back here after login" and also shows the notice
@@ -44,8 +47,9 @@ const setMode = (next: 'student' | 'officer') => {
 const cancel = () => navigateTo(redirect.value || '/')
 
 const demo = () => {
+  if (!isMock.value) return
   id.value = demoUsers[mode.value].id
-  password.value = demoUsers[mode.value].password + (useMock ? '' : '!')
+  password.value = demoUsers[mode.value].password
   entity.value = mode.value === 'officer' ? (demoUsers.officer.entity || 'CCIS') : ''
   error.value = ''
 }
@@ -58,15 +62,17 @@ const submit = async () => {
     return
   }
 
-  const demoAccount = demoUsers[mode.value]
-  if (useMock && (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password)) {
-    error.value = 'Incorrect ID or password.'
-    return
+  if (isMock.value) {
+    const demoAccount = demoUsers[mode.value]
+    if (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password) {
+      error.value = 'Incorrect ID or password.'
+      return
+    }
   }
 
   try {
     submitting.value = true
-    if (!useMock) {
+    if (!isMock.value) {
       await apiLogin(mode.value, entity.value, id.value.trim(), password.value)
       return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
     }
@@ -158,7 +164,9 @@ const submit = async () => {
 
         <div class="form-heading">
           <h2>Log in as {{ mode === 'student' ? 'Student' : 'Officer' }}</h2>
-          <button type="button" class="demo-btn" @click="demo">Use demo account</button>
+          <button v-if="isMock" type="button" class="demo-btn" @click="demo">
+            Use demo account
+          </button>
         </div>
 
         <div v-if="error" class="error-banner">
@@ -166,7 +174,7 @@ const submit = async () => {
           <span>{{ error }}</span>
         </div>
 
-        <form class="auth-form" @submit.prevent="submit">
+        <form class="auth-form" autocomplete="off" @submit.prevent="submit">
           <label class="field">
             <span class="field-label">{{ mode === 'student' ? 'Student ID' : 'Officer ID' }}</span>
             <div class="input-shell">
@@ -174,7 +182,8 @@ const submit = async () => {
               <input
                 v-model="id"
                 type="text"
-                :placeholder="mode === 'student' ? 'e.g. 2023-00123' : 'e.g. OFC-0001'"
+                autocomplete="off"
+                :placeholder="mode === 'student' ? 'Enter your Student ID' : 'Enter your Officer ID'"
               />
             </div>
           </label>
@@ -199,6 +208,7 @@ const submit = async () => {
               <input
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
                 placeholder="Enter your password"
               />
               <button
@@ -234,11 +244,6 @@ const submit = async () => {
             </NuxtLink>
           </span>
         </div>
-
-        <p class="prototype-note">
-          <ShieldCheck :size="16" />
-          <span>Prototype only. No real credentials are stored.</span>
-        </p>
       </section>
     </div>
   </main>

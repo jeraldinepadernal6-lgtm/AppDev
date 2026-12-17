@@ -19,6 +19,10 @@ import {
 import { totalStock } from '~/data/mockData'
 import type { OfficerTab } from '~/types'
 
+const emit = defineEmits<{
+  (e: 'logoutClick'): void
+}>()
+
 const route = useRoute()
 const auth = useAuth()
 const { user, entity, products, orders, officerTab: tab, logout: storeLogout, toast } = useStore()
@@ -141,6 +145,7 @@ const requestLogout = inject<() => void>('requestOfficerLogout')
 const askLogout = () => {
   profileMenuOpen.value = false
   mobileOpen.value = false
+  emit('logoutClick')
   return requestLogout ? requestLogout() : onOfficerLogoutClick()
 }
 

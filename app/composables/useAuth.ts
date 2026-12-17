@@ -1,9 +1,8 @@
 import type { AuthUser, RegisterPayload, UserRole } from '~/types/auth'
 
-const USE_MOCK = true
-
 export const useAuth = () => {
   const config = useRuntimeConfig()
+  const useMock = Boolean(config.public.useMock)
   const apiBase = (config.public.apiBase as string) || 'http://localhost:8000/api'
 
   const user = useState<AuthUser | null>('unimerch-auth-user', () => null)
@@ -18,7 +17,7 @@ export const useAuth = () => {
     id = '',
     password = '',
   ): Promise<AuthUser> => {
-    if (USE_MOCK) {
+    if (useMock) {
       token.value = 'mock-jwt-token'
       user.value = {
         id: id || (nextRole === 'officer' ? 'OFC-0001' : '2023-00123'),
@@ -40,7 +39,7 @@ export const useAuth = () => {
   }
 
   const register = async (payload: RegisterPayload): Promise<AuthUser> => {
-    if (USE_MOCK) {
+    if (useMock) {
       token.value = 'mock-jwt-token'
       user.value = {
         id: payload.studentId,

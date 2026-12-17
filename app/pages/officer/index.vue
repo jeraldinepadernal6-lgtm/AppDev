@@ -15,8 +15,8 @@ import {
   Trash2,
   XCircle,
 } from '@lucide/vue'
-import { entityFor, peso, totalStock } from '~/data/mockData'
-import type { Order, OrderStatus, Product } from '~/data/mockData'
+import { entityFor, peso, totalStock } from '~/utils/constants'
+import type { Order, OrderStatus, Product } from '~/utils/constants'
 import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({ layout: 'officer', middleware: 'auth' })

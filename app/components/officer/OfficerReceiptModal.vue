@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, FileImage, X } from '@lucide/vue'
-import { peso } from '~/data/mockData'
-import type { Order, Product } from '~/data/mockData'
+import { peso } from '~/utils/constants'
+import type { Order, Product } from '~/utils/constants'
 
 /** Receipt verification modal. Emits `close` and `approve`. */
 const props = defineProps<{ order: Order; product: Product }>()

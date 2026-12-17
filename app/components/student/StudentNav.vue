@@ -3,7 +3,7 @@ import {
   Check, ChevronDown, ClipboardList, House, LayoutDashboard, LogIn, LogOut, Menu, PackageCheck, Search,
   Store, User, X,
 } from '@lucide/vue'
-import { demoUsers, entities } from '~/data/mockData'
+import { entities } from '~/utils/constants'
 import { matchesType, productTypes } from '~/data/productTypes'
 import { matchesEvent, matchesYear, merchEvents, merchYears } from '~/data/merchFilters'
 

@@ -12,7 +12,7 @@ import {
   User,
   X,
 } from '@lucide/vue'
-import { entities } from '~/data/mockData'
+import { entities } from '~/utils/constants'
 
 definePageMeta({ layout: 'blank' })
 
@@ -54,7 +54,11 @@ const submit = async () => {
     await apiLogin(mode.value, entity.value, id.value.trim(), password.value)
     return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
   } catch (e) {
-    error.value = apiError(e, 'Unable to sign in. Please try again.')
+    const msg = apiError(e, 'Unable to sign in. Please try again.')
+    error.value =
+      msg.includes('2023-00123') || msg.includes('OFC-0001')
+        ? 'Please enter a valid Student ID or Officer Code.'
+        : msg
   } finally {
     submitting.value = false
   }

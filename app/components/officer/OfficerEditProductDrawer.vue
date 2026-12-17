@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, CircleAlert, Edit3, X } from '@lucide/vue'
-import { totalStock } from '~/data/mockData'
-import type { Product } from '~/data/mockData'
+import { totalStock } from '~/utils/constants'
+import type { Product } from '~/utils/constants'
 import type { OfficerTab } from '~/types'
 
 /** Centered Product Editor Modal. Directs multi-variant stock edits to Inventory so size counts stay clean. */

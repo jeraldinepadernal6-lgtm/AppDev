@@ -2,7 +2,7 @@
 import {
   ArrowRight, ChevronDown, Info, Package, PackageCheck, Plus, ShieldCheck, ShoppingCart, Wallet, X,
 } from '@lucide/vue'
-import { entities, heroImage } from '~/data/mockData'
+import { entities, heroImage } from '~/utils/constants'
 import { isProductType, matchesType, productTypes } from '~/data/productTypes'
 import {
   inEntityFilter,

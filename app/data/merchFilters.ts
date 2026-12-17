@@ -1,4 +1,4 @@
-import type { MerchYear } from '~/data/mockData'
+import type { MerchYear } from '~/utils/constants'
 
 export const merchEvents = [
   { key: 'Sangka', label: 'Sangka' },

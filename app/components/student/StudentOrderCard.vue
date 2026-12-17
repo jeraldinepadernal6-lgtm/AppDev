@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, CheckCircle2, Clock, Image as ImageIcon, QrCode } from '@lucide/vue'
-import { entityFor, peso } from '~/data/mockData'
-import type { Order } from '~/data/mockData'
+import { entityFor, peso } from '~/utils/constants'
+import type { Order } from '~/utils/constants'
 
 /** Student order tracking card. */
 const props = defineProps<{ order: Order }>()

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight } from '@lucide/vue'
-import { peso, totalStock } from '~/data/mockData'
-import type { Product } from '~/data/mockData'
+import { peso, totalStock } from '~/utils/constants'
+import type { Product } from '~/utils/constants'
 
 /** Catalog product card. Clicking it opens the product page. */
 const props = defineProps<{ product: Product }>()

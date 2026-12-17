@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, ChevronDown, Minus, Plus } from '@lucide/vue'
-import { totalStock } from '~/data/mockData'
-import type { Product } from '~/data/mockData'
+import { totalStock } from '~/utils/constants'
+import type { Product } from '~/utils/constants'
 import { apiError } from '~/utils/apiMappers'
 
 /** Officer stock editor. Displays compact product rows that expand on click, grouped by color then size. */

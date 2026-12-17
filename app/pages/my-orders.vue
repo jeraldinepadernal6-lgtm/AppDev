@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, CheckCircle2, ShoppingBag } from '@lucide/vue'
-import type { Order, OrderStatus } from '~/data/mockData'
+import type { Order, OrderStatus } from '~/utils/constants'
 import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({

@@ -2,7 +2,7 @@
 import {
   ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock, FileImage, LockKeyhole, QrCode, ShieldCheck, Upload,
 } from '@lucide/vue'
-import { entityFor, peso } from '~/data/mockData'
+import { entityFor, peso } from '~/utils/constants'
 import { apiError } from '~/utils/apiMappers'
 
 definePageMeta({

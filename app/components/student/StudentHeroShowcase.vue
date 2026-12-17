@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { peso } from '~/data/mockData'
-import type { Product } from '~/data/mockData'
+import { peso } from '~/utils/constants'
+import type { Product } from '~/utils/constants'
 
 /**
  * Hero collage built from the real product photos in /public/assets.

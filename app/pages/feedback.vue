@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageSquareHeart, ShoppingBag, Star } from '@lucide/vue'
-import { entityFor, peso } from '~/data/mockData'
-import type { Order } from '~/data/mockData'
+import { entityFor, peso } from '~/utils/constants'
+import type { Order } from '~/utils/constants'
 
 definePageMeta({ middleware: 'student' })
 

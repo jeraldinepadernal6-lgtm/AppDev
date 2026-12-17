@@ -1,5 +1,5 @@
 /** Converts backend (snake_case) data into the shapes the screens already use. */
-import type { MerchEvent, MerchYear, Order, Product } from '~/data/mockData'
+import type { MerchEvent, MerchYear, Order, Product } from '~/utils/constants'
 import type { AuthUser } from '~/types/auth'
 
 export type ApiUser = {

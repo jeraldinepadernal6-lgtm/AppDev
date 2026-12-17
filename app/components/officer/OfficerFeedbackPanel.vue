@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Product } from '~/data/mockData'
+import type { Product } from '~/utils/constants'
 
 const props = defineProps<{ products: Product[] }>()
 const { reviewsOf, ratingOf } = useStore()

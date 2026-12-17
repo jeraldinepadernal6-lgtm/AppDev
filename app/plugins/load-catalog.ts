@@ -1,4 +1,4 @@
-import { entities } from '~/data/mockData'
+import { entities } from '~/utils/constants'
 
 /** With the real backend, load products and pickup offices when the app starts. */
 export default defineNuxtPlugin(async () => {

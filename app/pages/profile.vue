@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { demoUsers } from '~/data/mockData'
 
 definePageMeta({ middleware: 'student' })
 
@@ -17,12 +16,7 @@ type StudentLike = {
   phone?: string
 }
 
-const student = computed<StudentLike>(() => {
-  if (store.user.value && store.user.value.role === 'student') {
-    return store.user.value as StudentLike
-  }
-  return (demoUsers.student as StudentLike) ?? {}
-})
+const student = computed<StudentLike | null>(() => {
 
 const displayName = computed(() => {
   const raw = student.value.fullName ?? student.value.name ?? 'Student Account'

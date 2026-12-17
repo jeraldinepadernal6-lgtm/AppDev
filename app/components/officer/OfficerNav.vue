@@ -16,7 +16,7 @@ import {
   Tag,
   X,
 } from '@lucide/vue'
-import { totalStock } from '~/data/mockData'
+import { totalStock } from '~/utils/constants'
 import type { OfficerTab } from '~/types'
 
 const emit = defineEmits<{

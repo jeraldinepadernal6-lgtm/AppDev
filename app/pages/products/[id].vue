@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Package } from '@lucide/vue'
-import { entityFor, peso, swatchColors, totalStock } from '~/data/mockData'
+import { entityFor, peso, swatchColors, totalStock } from '~/utils/constants'
 
 // remount when the product id in the URL changes so color/size reset
 definePageMeta({ key: (route) => route.fullPath })

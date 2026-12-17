@@ -10,19 +10,15 @@ import {
   LockKeyhole,
   Mail,
   Phone,
-  ShieldCheck,
   User,
   X,
 } from '@lucide/vue'
-import { collegeOptions } from '~/data/mockData'
+import { collegeOptions } from '~/utils/constants'
 
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
-const config = useRuntimeConfig()
-const isMock = computed(() => Boolean(config.public.useMock))
-
-const { register, useMock } = useStore()
+const { register } = useStore()
 const sentMessage = ref('')
 
 const redirect = computed(() => {
@@ -45,52 +41,118 @@ const loading = ref(false)
 
 const cancel = () => navigateTo(redirect.value)
 
-const fillSample = () => {
-  if (!isMock.value) return
-  fullName.value = 'Juan Dela Cruz'
-  studentId.value = '2023-01482'
-  email.value = 'juan.delacruz@carsu.edu.ph'
-  college.value = collegeOptions[0] ?? ''
-  programYear.value = 'BSIT - 3rd Year'
-  contactNumber.value = '09123456789'
-  password.value = 'Password123'
-  confirmPassword.value = 'Password123'
-  agreed.value = true
-  error.value = ''
+const toTitleCase = (str: string) =>
+  str
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+
+const formatProgramYear = (str: string) => {
+  const trimmed = str.trim().replace(/\s+/g, ' ')
+  const parts = trimmed.split(/\s*-\s*/)
+  if (parts.length >= 2) {
+    return `${parts[0].toUpperCase()} - ${toTitleCase(parts.slice(1).join(' - '))}`
+  }
+  return trimmed.toUpperCase()
 }
 
 const submit = async () => {
   error.value = ''
 
-  if (
-    !fullName.value.trim() ||
-    !studentId.value.trim() ||
-    !email.value.trim() ||
-    !college.value ||
-    !programYear.value.trim() ||
-    (useMock && !contactNumber.value.trim()) ||
-    !password.value ||
-    !confirmPassword.value
-  ) {
-    error.value = 'Please complete all required fields.'
+  const nameVal = toTitleCase(fullName.value.trim().replace(/\s+/g, ' '))
+  const idVal = studentId.value.trim()
+  const emailVal = email.value.trim().toLowerCase()
+  const phoneVal = contactNumber.value.trim()
+  const collegeVal = college.value.trim()
+  const programVal = formatProgramYear(programYear.value)
+
+  // Full Name
+  if (!nameVal) {
+    error.value = 'Full name is required.'
+    return
+  }
+  if (nameVal.length < 2) {
+    error.value = 'Please enter a valid full name.'
     return
   }
 
-  if (!email.value.trim().toLowerCase().endsWith('@carsu.edu.ph')) {
+  // Student ID
+  if (!idVal) {
+    error.value = 'Student ID is required.'
+    return
+  }
+  if (!/^\d{3}-\d{5}$/.test(idVal)) {
+    error.value = 'Student ID must follow the format XXX-XXXXX (e.g. 241-00517).'
+    return
+  }
+
+  // Institutional Email
+  if (!emailVal) {
+    error.value = 'Institutional email is required.'
+    return
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+    error.value = 'Please enter a valid email address.'
+    return
+  }
+  if (!emailVal.endsWith('@carsu.edu.ph')) {
     error.value = 'Please use your official @carsu.edu.ph student email.'
     return
   }
 
+  // Mobile Number (optional unless entered; validated if provided)
+  if (phoneVal) {
+    const cleanedPhone = phoneVal.replace(/[\s-]/g, '')
+    if (!/^(09|\+639)\d{9}$/.test(cleanedPhone)) {
+      error.value = 'Please enter a valid mobile number (e.g. 09XX-XXX-XXXX).'
+      return
+    }
+  }
+
+  // College
+  if (!collegeVal) {
+    error.value = 'Please select your college.'
+    return
+  }
+  if (!collegeOptions.includes(collegeVal)) {
+    error.value = 'Please select a valid college.'
+    return
+  }
+
+  // Program & Year
+  if (!programVal) {
+    error.value = 'Program and year are required.'
+    return
+  }
+  if (programVal.length < 2) {
+    error.value = 'Please enter your program and year (e.g. BSIT - 3rd Year).'
+    return
+  }
+
+  // Password
+  if (!password.value) {
+    error.value = 'Password is required.'
+    return
+  }
   if (password.value.length < 8) {
     error.value = 'Password must be at least 8 characters long.'
     return
   }
+  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(password.value)) {
+    error.value = 'Password must include uppercase, lowercase, and a number.'
+    return
+  }
 
+  // Confirm Password
+  if (!confirmPassword.value) {
+    error.value = 'Please confirm your password.'
+    return
+  }
   if (password.value !== confirmPassword.value) {
     error.value = 'Passwords do not match.'
     return
   }
 
+  // Terms & Privacy
   if (!agreed.value) {
     error.value = 'Please agree to the Terms & Conditions and Privacy Policy.'
     return
@@ -99,12 +161,12 @@ const submit = async () => {
   try {
     loading.value = true
     const message = await register({
-      fullName: fullName.value.trim(),
-      studentId: studentId.value.trim(),
-      email: email.value.trim().toLowerCase(),
-      college: college.value,
-      programYear: programYear.value.trim(),
-      contactNumber: contactNumber.value.trim(),
+      fullName: nameVal,
+      studentId: idVal,
+      email: emailVal,
+      college: collegeVal,
+      programYear: programVal,
+      contactNumber: phoneVal,
       password: password.value,
     })
     if (message) {
@@ -159,9 +221,6 @@ const submit = async () => {
           <p v-if="sentMessage" role="status" class="sent-message">
             {{ sentMessage }} <NuxtLink to="/login">Go to log in</NuxtLink>
           </p>
-          <button v-if="isMock" type="button" class="helper-btn" @click="fillSample">
-            Fill sample
-          </button>
         </div>
 
         <div v-if="error" class="error-banner" role="alert">
@@ -192,7 +251,8 @@ const submit = async () => {
                   v-model="studentId"
                   type="text"
                   autocomplete="off"
-                  placeholder="Enter your Student ID"
+                  maxlength="9"
+                  placeholder="e.g. 241-00517"
                 />
               </div>
             </label>
@@ -310,11 +370,6 @@ const submit = async () => {
           <NuxtLink :to="redirect !== '/' ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'">
             Log in here
           </NuxtLink>
-        </p>
-
-        <p v-if="isMock" class="prototype-note">
-          <ShieldCheck :size="16" />
-          <span>Frontend prototype mode active. Ready for backend API integration.</span>
         </p>
       </section>
     </div>
@@ -446,17 +501,6 @@ const submit = async () => {
   font-size: 1.6rem;
   font-weight: 600;
   color: #111827;
-}
-
-.helper-btn {
-  border: none;
-  background: transparent;
-  padding: 0 0 2px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #066839;
-  border-bottom: 2px solid #f4c430;
-  cursor: pointer;
 }
 
 .error-banner {
@@ -618,16 +662,6 @@ const submit = async () => {
   font-weight: 700;
   text-decoration: none;
   border-bottom: 2px solid #f4c430;
-}
-
-.prototype-note {
-  margin: 0.65rem 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-size: 0.78rem;
-  color: #6b7280;
 }
 
 @media (max-width: 900px) {

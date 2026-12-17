@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BookOpen, Package, ShoppingBag } from '@lucide/vue'
-import { swatchColors } from '~/data/mockData'
-import type { Product } from '~/data/mockData'
+import { swatchColors } from '~/utils/constants'
+import type { Product } from '~/utils/constants'
 
 /** Product image or fallback placeholder. */
 const props = defineProps<{

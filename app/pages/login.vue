@@ -12,17 +12,12 @@ import {
   User,
   X,
 } from '@lucide/vue'
-import { demoUsers, entities } from '~/data/mockData'
+import { entities } from '~/data/mockData'
 
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
-const config = useRuntimeConfig()
-const isMock = computed(() => Boolean(config.public.useMock))
-
-const { login } = useAuth()
 const { login: apiLogin } = useStore()
-const store = typeof useStore === 'function' ? useStore() : null
 
 // ?redirect=/products/USG-1 means "send me back here after login" and also shows the notice
 const redirect = computed(() => {
@@ -46,14 +41,6 @@ const setMode = (next: 'student' | 'officer') => {
 
 const cancel = () => navigateTo(redirect.value || '/')
 
-const demo = () => {
-  if (!isMock.value) return
-  id.value = demoUsers[mode.value].id
-  password.value = demoUsers[mode.value].password
-  entity.value = mode.value === 'officer' ? (demoUsers.officer.entity || 'CCIS') : ''
-  error.value = ''
-}
-
 const submit = async () => {
   error.value = ''
 
@@ -62,27 +49,9 @@ const submit = async () => {
     return
   }
 
-  if (isMock.value) {
-    const demoAccount = demoUsers[mode.value]
-    if (id.value.trim() !== demoAccount.id || password.value !== demoAccount.password) {
-      error.value = 'Incorrect ID or password.'
-      return
-    }
-  }
-
   try {
     submitting.value = true
-    if (!isMock.value) {
-      await apiLogin(mode.value, entity.value, id.value.trim(), password.value)
-      return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
-    }
-    await login(mode.value, entity.value, id.value.trim(), password.value)
-
-    // Sync with existing store if your store exposes a login method
-    if (store && typeof (store as { login?: (r: string, e?: string) => void }).login === 'function') {
-      ;(store as { login: (r: string, e?: string) => void }).login(mode.value, entity.value)
-    }
-
+    await apiLogin(mode.value, entity.value, id.value.trim(), password.value)
     return navigateTo(mode.value === 'officer' ? '/officer' : redirect.value || '/')
   } catch (e) {
     error.value = apiError(e, 'Unable to sign in. Please try again.')
@@ -164,9 +133,6 @@ const submit = async () => {
 
         <div class="form-heading">
           <h2>Log in as {{ mode === 'student' ? 'Student' : 'Officer' }}</h2>
-          <button v-if="isMock" type="button" class="demo-btn" @click="demo">
-            Use demo account
-          </button>
         </div>
 
         <div v-if="error" class="error-banner">
@@ -487,22 +453,6 @@ const submit = async () => {
   letter-spacing: -0.02em;
 }
 
-.demo-btn {
-  border: none;
-  background: transparent;
-  padding: 0 0 2px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #066839;
-  border-bottom: 2px solid #f4c430;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-.demo-btn:hover {
-  opacity: 0.78;
-}
-
 .error-banner {
   display: flex;
   align-items: center;
@@ -636,16 +586,6 @@ const submit = async () => {
   font-weight: 700;
   text-decoration: none;
   border-bottom: 2px solid #f4c430;
-}
-
-.prototype-note {
-  margin: 0.85rem 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-size: 0.8rem;
-  color: #6b7280;
 }
 
 @media (max-width: 860px) {

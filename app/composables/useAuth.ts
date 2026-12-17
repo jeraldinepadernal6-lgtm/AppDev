@@ -2,7 +2,7 @@ import type { AuthUser, RegisterPayload, UserRole } from '~/types/auth'
 
 export const useAuth = () => {
   const config = useRuntimeConfig()
-  const useMock = Boolean(config.public.useMock)
+  const useMock = String(config.public.useMock).toLowerCase() === 'true'
   const apiBase = (config.public.apiBase as string) || 'http://localhost:8000/api'
 
   const user = useState<AuthUser | null>('unimerch-auth-user', () => null)

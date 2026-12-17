@@ -31,7 +31,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 export const useStore = () => {
   const config = useRuntimeConfig()
-  const useMock = Boolean(config.public.useMock)
+  const useMock = String(config.public.useMock).toLowerCase() === 'true'
   const api = useApi()
 
   const user = useState<AuthUser | null>('auth-user', () => null)
